@@ -1,4 +1,0 @@
-# main의 application.yml을 가리지 않고 덧붙이기 위해 config/ 아래에 둔다
-auth:
-  guest-token:
-    secret-key: dGVzdC1vbmx5LWd1ZXN0LXRva2VuLXNlY3JldC1rZXktMDE= # 테스트 전용

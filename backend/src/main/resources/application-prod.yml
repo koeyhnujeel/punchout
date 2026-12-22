@@ -17,8 +17,6 @@ spring:
         format_sql: false
 
 auth:
-  guest-token:
-    secret-key: ${GUEST_TOKEN_SECRET_KEY}
   token:
     secret-key: ${JWT_SECRET_KEY}
     access-token-ttl: 30m
