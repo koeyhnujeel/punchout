@@ -11,8 +11,6 @@ spring:
       port: ${REDIS_PORT}
 
   jpa:
-    hibernate:
-      ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
