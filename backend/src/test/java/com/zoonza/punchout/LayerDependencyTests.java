@@ -15,7 +15,7 @@ class LayerDependencyTests {
 	private static final String INFRASTRUCTURE = "infrastructure";
 
 	@Test
-	void verifiesLayerDependencies() {
+	void 각_레이어는_허용된_방향으로만_의존한다() {
 		JavaClasses classes = new ClassFileImporter()
 				.withImportOption(new ImportOption.DoNotIncludeTests())
 				.importPackagesOf(PunchoutApplication.class);
