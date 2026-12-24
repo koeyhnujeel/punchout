@@ -1,0 +1,40 @@
+package com.zoonza.punchout.user.internal.infrastructure.persistence;
+
+import com.zoonza.punchout.testcontainers.MySqlTest;
+import com.zoonza.punchout.user.internal.domain.Nickname;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import static com.zoonza.punchout.user.internal.fixture.UserFixture.member;
+import static org.assertj.core.api.Assertions.assertThat;
+
+@MySqlTest
+class JpaUserRepositoryTests {
+
+	@Autowired
+	UserJpaRepository jpaRepository;
+
+	JpaUserRepository userRepository;
+
+	@BeforeEach
+	void 닉네임이_jake_exe인_회원을_저장해_둔다() {
+		userRepository = new JpaUserRepository(jpaRepository);
+		userRepository.save(member("jake.exe"));
+	}
+
+	@Test
+	void 다른_회원이_쓰는_닉네임은_이미_있다고_답한다() {
+		assertThat(userRepository.existsByNickname(new Nickname("jake.exe"))).isTrue();
+	}
+
+	@Test
+	void 대소문자만_다른_닉네임도_이미_있다고_답한다() {
+		assertThat(userRepository.existsByNickname(new Nickname("JAKE.exe"))).isTrue();
+	}
+
+	@Test
+	void 아무도_쓰지_않는_닉네임은_없다고_답한다() {
+		assertThat(userRepository.existsByNickname(new Nickname("dana_k"))).isFalse();
+	}
+}
