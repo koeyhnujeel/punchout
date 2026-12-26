@@ -7,6 +7,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Fake: 메모리에 저장하고, DB처럼 저장할 때 ID를 붙이고 닉네임의 대소문자를 구분하지 않는다. */
@@ -21,6 +22,11 @@ class FakeUserRepository implements UserRepository {
 		}
 		users.put(user.getId(), user);
 		return user;
+	}
+
+	@Override
+	public Optional<User> findActiveById(UUID id) {
+		return Optional.ofNullable(users.get(id)).filter(user -> user.getDeletedAt() == null);
 	}
 
 	@Override

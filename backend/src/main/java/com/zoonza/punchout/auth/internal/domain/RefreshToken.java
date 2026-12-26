@@ -8,6 +8,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Optional;
 import java.util.UUID;
 
 @Getter
@@ -24,6 +25,23 @@ public class RefreshToken {
 
     public static RefreshToken issue() {
         return new RefreshToken(UUID.randomUUID(), newSecret());
+    }
+
+    public static Optional<RefreshToken> parse(String value) {
+        if (value == null) {
+            return Optional.empty();
+        }
+
+        String[] parts = value.split("\\.", 2);
+        if (parts.length != 2 || parts[1].isEmpty()) {
+            return Optional.empty();
+        }
+
+        try {
+            return Optional.of(new RefreshToken(UUID.fromString(parts[0]), parts[1]));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     public RefreshToken rotate() {

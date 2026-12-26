@@ -1,6 +1,8 @@
 package com.zoonza.punchout.auth.internal.presentation;
 
+import com.zoonza.punchout.auth.internal.application.dto.RefreshResult;
 import com.zoonza.punchout.auth.internal.application.port.in.AuthUseCase;
+import com.zoonza.punchout.auth.internal.presentation.dto.RefreshResponse;
 import com.zoonza.punchout.auth.internal.presentation.dto.SignupRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,5 +28,15 @@ public class AuthController {
                         authCookieFactory.refreshToken(refreshToken).toString(),
                         authCookieFactory.expiredSignupKey().toString())
                 .build();
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<RefreshResponse> refresh(
+            @CookieValue(name = AuthCookieFactory.REFRESH_TOKEN, required = false) String refreshToken) {
+        RefreshResult result = authUseCase.refresh(refreshToken);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, authCookieFactory.refreshToken(result.refreshToken()).toString())
+                .body(RefreshResponse.from(result));
     }
 }

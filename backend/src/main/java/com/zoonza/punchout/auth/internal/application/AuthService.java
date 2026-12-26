@@ -1,11 +1,15 @@
 package com.zoonza.punchout.auth.internal.application;
 
 import com.zoonza.punchout.auth.internal.application.dto.LoginResult;
+import com.zoonza.punchout.auth.internal.application.dto.RefreshResult;
 import com.zoonza.punchout.auth.internal.application.dto.SignupCommand;
 import com.zoonza.punchout.auth.internal.application.port.in.AuthUseCase;
+import com.zoonza.punchout.auth.internal.application.port.out.AccessTokenIssuer;
 import com.zoonza.punchout.auth.internal.domain.*;
 import com.zoonza.punchout.common.error.BusinessException;
 import com.zoonza.punchout.user.api.RegisterUserCommand;
+import com.zoonza.punchout.user.api.UserFinder;
+import com.zoonza.punchout.user.api.UserInfo;
 import com.zoonza.punchout.user.api.UserRegistrar;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,11 +24,14 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuthService implements AuthUseCase {
     private final static Duration SIGNUP_TTL = Duration.ofMinutes(10);
+    private final static Duration ROTATION_GRACE_PERIOD = Duration.ofSeconds(10);
 
     private final SocialAccountRepository socialAccountRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PendingSignupRepository pendingSignupRepository;
     private final UserRegistrar userRegistrar;
+    private final UserFinder userFinder;
+    private final AccessTokenIssuer accessTokenIssuer;
     private final TokenProperties tokenProperties;
     private final Clock clock;
 
@@ -53,6 +60,30 @@ public class AuthService implements AuthUseCase {
         pendingSignupRepository.deleteBySignupKey(command.signupKey());
 
         return issueRefreshToken(userId);
+    }
+
+    @Override
+    public RefreshResult refresh(String refreshToken) {
+        RefreshToken presented = RefreshToken.parse(refreshToken)
+                .orElseThrow(this::sessionExpired);
+
+        RefreshToken rotated = presented.rotate();
+
+        UUID userId = refreshTokenRepository
+                .rotate(presented, rotated, tokenProperties.refreshTokenTtl(), ROTATION_GRACE_PERIOD)
+                .orElseThrow(this::sessionExpired);
+
+        UserInfo user = userFinder.find(userId)
+                .orElseThrow(this::sessionExpired);
+
+        return new RefreshResult(
+                accessTokenIssuer.issue(userId, user.role()),
+                rotated.value(),
+                user);
+    }
+
+    private BusinessException sessionExpired() {
+        return new BusinessException(AuthErrorCode.SESSION_EXPIRED);
     }
 
     private LoginResult completeLogin(UUID userId) {

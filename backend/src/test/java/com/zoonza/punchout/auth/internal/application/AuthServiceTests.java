@@ -1,24 +1,29 @@
 package com.zoonza.punchout.auth.internal.application;
 
 import com.zoonza.punchout.auth.internal.application.dto.LoginResult;
+import com.zoonza.punchout.auth.internal.application.dto.RefreshResult;
 import com.zoonza.punchout.auth.internal.application.dto.SignupCommand;
+import com.zoonza.punchout.auth.internal.application.port.out.AccessTokenIssuer;
 import com.zoonza.punchout.auth.internal.domain.AuthErrorCode;
 import com.zoonza.punchout.auth.internal.domain.AuthProvider;
 import com.zoonza.punchout.auth.internal.domain.PendingSignup;
 import com.zoonza.punchout.common.error.BusinessException;
 import com.zoonza.punchout.user.api.RegisterUserCommand;
+import com.zoonza.punchout.user.api.UserFinder;
+import com.zoonza.punchout.user.api.UserInfo;
 import com.zoonza.punchout.user.api.UserRegistrar;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static com.zoonza.punchout.auth.internal.fixture.SignupCommandFixture.signupCommand;
@@ -32,6 +37,8 @@ class AuthServiceTests {
 	private static final Instant NOW = Instant.parse("2026-12-24T09:00:00Z");
 	private static final UUID USER_ID = UUID.randomUUID();
 	private static final UUID NEW_USER_ID = UUID.randomUUID();
+	private static final UserInfo USER_INFO = new UserInfo("MEMBER", "jake.exe", LocalTime.of(9, 0), LocalTime.of(17, 30),
+			ZoneId.of("America/New_York"));
 
 	private final FakeSocialAccountRepository socialAccountRepository = new FakeSocialAccountRepository();
 	private final SpyRefreshTokenRepository refreshTokenRepository = new SpyRefreshTokenRepository();
@@ -42,9 +49,13 @@ class AuthServiceTests {
 		registered.add(command);
 		return NEW_USER_ID;
 	};
+	/** Stub: USER_ID인 회원만 있다고 답한다. */
+	private final UserFinder stubUserFinder = userId -> Optional.of(USER_INFO).filter(user -> userId.equals(USER_ID));
+	/** Stub: 어떤 역할을 가진 누구의 토큰인지 알아볼 수 있는 값을 돌려준다. */
+	private final AccessTokenIssuer stubAccessTokenIssuer = (userId, role) -> role + "-token-of-" + userId;
 	private final AuthService authService = new AuthService(
 			socialAccountRepository, refreshTokenRepository, pendingSignupRepository,
-			spyUserRegistrar, tokenProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
+			spyUserRegistrar, stubUserFinder, stubAccessTokenIssuer, tokenProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
 
 	@BeforeEach
 	void 구글_계정_하나를_회원과_연결해_둔다() {
@@ -163,7 +174,7 @@ class AuthServiceTests {
 			};
 			AuthService failingService = new AuthService(
 					socialAccountRepository, refreshTokenRepository, pendingSignupRepository,
-					failingStub, tokenProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
+					failingStub, stubUserFinder, stubAccessTokenIssuer, tokenProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
 
 			assertThatIllegalArgumentException()
 					.isThrownBy(() -> failingService.signup(signupCommand(signupKey)));
@@ -192,6 +203,56 @@ class AuthServiceTests {
 			assertThatExceptionOfType(BusinessException.class)
 					.isThrownBy(() -> authService.signup(signupCommand(key)))
 					.satisfies(e -> assertThat(e.getErrorCode()).isEqualTo(AuthErrorCode.SIGNUP_EXPIRED));
+		}
+	}
+
+	@Nested
+	@DisplayName("토큰을 재발급하면")
+	class WhenRefreshing {
+
+		@Test
+		void 액세스_토큰과_새_리프레시_토큰과_회원_정보를_돌려준다() {
+			String refreshToken = login("google-1");
+
+			RefreshResult result = authService.refresh(refreshToken);
+
+			assertThat(result.accessToken()).isEqualTo("MEMBER-token-of-" + USER_ID);
+			assertThat(result.user()).isEqualTo(USER_INFO);
+			assertThat(result.refreshToken()).isNotEqualTo(refreshToken)
+					.isEqualTo(refreshTokenRepository.saved().getFirst().refreshToken().value());
+		}
+
+		@Test
+		void 로그인_유지_기간을_처음부터_다시_세고_옛_토큰은_10초만_더_받아_준다() {
+			authService.refresh(login("google-1"));
+
+			assertThat(refreshTokenRepository.saved()).singleElement()
+					.satisfies(saved -> assertThat(saved.ttl()).isEqualTo(REFRESH_TOKEN_TTL));
+			assertThat(refreshTokenRepository.gracePeriods()).containsExactly(Duration.ofSeconds(10));
+		}
+
+		@ParameterizedTest
+		@NullSource
+		@ValueSource(strings = {"broken", "0b2f4c1e-8f0a-4a53-9d0e-0f4f0c1f2a3b.unknown"})
+		void 쿠키가_없거나_모르는_토큰이면_거절한다(String refreshToken) {
+			assertSessionExpired(refreshToken);
+		}
+
+		@Test
+		void 회원이_이미_없으면_거절한다() {
+			socialAccountRepository.save(googleAccount(UUID.randomUUID(), "google-of-withdrawn-user"));
+
+			assertSessionExpired(login("google-of-withdrawn-user"));
+		}
+
+		private String login(String sub) {
+			return ((LoginResult.LoginCompleted) authService.login("google", sub)).refreshToken();
+		}
+
+		private void assertSessionExpired(String refreshToken) {
+			assertThatExceptionOfType(BusinessException.class)
+					.isThrownBy(() -> authService.refresh(refreshToken))
+					.satisfies(e -> assertThat(e.getErrorCode()).isEqualTo(AuthErrorCode.SESSION_EXPIRED));
 		}
 	}
 
