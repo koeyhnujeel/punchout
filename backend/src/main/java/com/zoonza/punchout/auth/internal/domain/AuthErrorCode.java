@@ -1,0 +1,17 @@
+package com.zoonza.punchout.auth.internal.domain;
+
+import com.zoonza.punchout.common.error.ErrorCode;
+import com.zoonza.punchout.common.error.ErrorType;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
+
+@Getter
+@Accessors(fluent = true)
+@RequiredArgsConstructor
+public enum AuthErrorCode implements ErrorCode {
+    SIGNUP_EXPIRED(ErrorType.UNAUTHORIZED, "가입 대기 정보가 없거나 만료되었습니다");
+
+    private final ErrorType type;
+    private final String message;
+}

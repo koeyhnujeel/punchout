@@ -22,7 +22,7 @@ class OAuth2LoginSuccessHandlerTests {
 
 	@Test
 	void 이미_가입한_회원에게는_리프레시_토큰_쿠키만_주고_메인으로_보낸다() throws Exception {
-		AuthUseCase stubAuthUseCase = (provider, sub) -> new LoginResult.LoginCompleted("family.secret");
+		AuthUseCase stubAuthUseCase = new StubAuthUseCase(new LoginResult.LoginCompleted("family.secret"));
 
 		handlerWith(stubAuthUseCase).onAuthenticationSuccess(dummyRequest, response, googleLogin("google-1"));
 
@@ -35,7 +35,7 @@ class OAuth2LoginSuccessHandlerTests {
 
 	@Test
 	void 처음_로그인한_사람에게는_가입_키_쿠키만_주고_가입_화면으로_보낸다() throws Exception {
-		AuthUseCase stubAuthUseCase = (provider, sub) -> new LoginResult.SignupRequired("signup-key");
+		AuthUseCase stubAuthUseCase = new StubAuthUseCase(new LoginResult.SignupRequired("signup-key"));
 
 		handlerWith(stubAuthUseCase).onAuthenticationSuccess(dummyRequest, response, googleLogin("google-1"));
 
