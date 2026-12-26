@@ -20,11 +20,16 @@ export const TIME_OPTIONS = Array.from(
 )
 
 export function loadShift(): Shift {
+  return loadSavedShift() ?? DEFAULT_SHIFT
+}
+
+/** 이 브라우저에 저장한 적이 없으면 null이다. */
+export function loadSavedShift(): Shift | null {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
-    return isShift(saved) ? saved : DEFAULT_SHIFT
+    return isShift(saved) ? saved : null
   } catch {
-    return DEFAULT_SHIFT
+    return null
   }
 }
 
@@ -57,6 +62,18 @@ export function formatTime(minutes: number): string {
   const hour = Math.floor(minutes / 60)
   const minute = String(minutes % 60).padStart(2, '0')
   return `${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`
+}
+
+/** 서버와 주고받는 형식. 540 → 09:00 */
+export function toLocalTime(minutes: number): string {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`
+}
+
+/** 09:00 → 540 */
+export function fromLocalTime(time: string): number {
+  const [hour, minute] = time.split(':').map(Number)
+  return hour * 60 + minute
 }
 
 /** 1:47:32 */

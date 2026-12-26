@@ -44,6 +44,11 @@
   opacity: 0.9;
 }
 
+.punchOut:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .note {
   color: var(--text-secondary);
   font-size: 13px;

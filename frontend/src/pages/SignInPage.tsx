@@ -1,12 +1,17 @@
 import { useEffect } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { GOOGLE_LOGIN_URL } from '../auth.ts'
+import { useSession } from '../session.ts'
 import styles from './SignInPage.module.css'
 
 export default function SignInPage() {
+  const { session } = useSession()
+
   useEffect(() => {
     document.title = 'Sign in · Punchout'
   }, [])
+
+  if (session.status === 'member') return <Navigate to="/" replace />
 
   return (
     <main className={styles.main}>
