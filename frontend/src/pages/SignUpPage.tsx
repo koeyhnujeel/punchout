@@ -1,18 +1,145 @@
-import { useEffect } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
+import TimeSelect from '../components/TimeSelect.tsx'
+import { loadShift, saveShift } from '../shift.ts'
+import { signup, type SignupResult } from '../signup.ts'
+import { CITIES, INDUSTRIES, timeZoneOptions, type Option } from '../signupOptions.ts'
 import styles from './SignUpPage.module.css'
 
-// 가입 API와 입력 화면을 만들기 전까지 로그인 콜백이 도착하는 자리만 둔다.
+const PREFER_NOT_TO_SAY = 'prefer_not_to_say'
+
+const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+
 export default function SignUpPage() {
+  const navigate = useNavigate()
+  const [shift, setShift] = useState(loadShift)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<Exclude<SignupResult, 'completed'> | null>(null)
+
   useEffect(() => {
     document.title = 'Sign up · Punchout'
   }, [])
 
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    setSubmitting(true)
+    setError(null)
+
+    const result = await signup({
+      shift,
+      timeZone: String(data.get('timeZone')),
+      industry: answerOf(data, 'industry'),
+      city: answerOf(data, 'city'),
+    })
+
+    if (result === 'completed') {
+      saveShift(shift)
+      navigate('/', { replace: true })
+      return
+    }
+    setError(result)
+    setSubmitting(false)
+  }
+
   return (
     <main className={styles.main}>
-      <h1>Sign up</h1>
-      <p>The sign-up form isn't ready yet.</p>
-      <Link to="/">Back to the countdown</Link>
+      <form className={styles.card} onSubmit={submit}>
+        <h1 className={styles.heading}>One last form before freedom</h1>
+        <p className={styles.description}>Check your shift and you're in.</p>
+
+        <div className={styles.times}>
+          <label className={styles.field}>
+            Start
+            <TimeSelect
+              value={shift.start}
+              unavailable={shift.end}
+              onChange={(start) => setShift({ ...shift, start })}
+            />
+          </label>
+          <label className={styles.field}>
+            Clock out
+            <TimeSelect
+              value={shift.end}
+              unavailable={shift.start}
+              onChange={(end) => setShift({ ...shift, end })}
+            />
+          </label>
+        </div>
+
+        <label className={styles.field}>
+          Time zone
+          <select name="timeZone" defaultValue={browserTimeZone}>
+            <Options options={timeZoneOptions(browserTimeZone)} />
+          </select>
+        </label>
+
+        <OptionalQuestion
+          name="industry"
+          label="Industry"
+          hint="Your employer's industry, not your job title."
+          options={INDUSTRIES}
+        />
+        <OptionalQuestion
+          name="city"
+          label="City"
+          hint="Not listed? Pick Other."
+          options={CITIES}
+        />
+
+        {error && (
+          <p role="alert" className={styles.error}>
+            {error === 'expired' ? (
+              <>
+                Your sign-up expired. <Link to="/signin">Sign in again</Link>
+              </>
+            ) : (
+              'Something went wrong. Please try again.'
+            )}
+          </p>
+        )}
+
+        <button type="submit" className={styles.submit} disabled={submitting}>
+          {submitting ? 'Signing up…' : 'Finish sign-up'}
+        </button>
+      </form>
     </main>
   )
+}
+
+type OptionalQuestionProps = {
+  name: string
+  label: string
+  hint: string
+  options: Option[]
+}
+
+/** 답하지 않을 수는 있지만, 그것도 직접 골라야 한다. */
+function OptionalQuestion({ name, label, hint, options }: OptionalQuestionProps) {
+  return (
+    <label className={styles.field}>
+      {label}
+      <select name={name} defaultValue="" required>
+        <option value="" disabled>
+          Select one
+        </option>
+        <option value={PREFER_NOT_TO_SAY}>Prefer not to say</option>
+        <Options options={options} />
+      </select>
+      <span className={styles.hint}>{hint}</span>
+    </label>
+  )
+}
+
+function Options({ options }: { options: Option[] }) {
+  return options.map(({ value, label }) => (
+    <option key={value} value={value}>
+      {label}
+    </option>
+  ))
+}
+
+function answerOf(data: FormData, name: string): string | null {
+  const answer = String(data.get(name))
+  return answer === PREFER_NOT_TO_SAY ? null : answer
 }
