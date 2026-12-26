@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
 
 permissions:
   contents: read
@@ -13,7 +16,29 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # build는 머지 필수 검사다. PR에 paths를 걸면 검사가 대기 상태로 남아 머지가 막히므로 작업만 건너뛴다.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.diff.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: diff
+        if: github.event_name == 'pull_request'
+        run: |
+          files=$(git diff --name-only HEAD^1 HEAD -- backend .github/workflows/backend-ci.yml)
+          if [ -z "$files" ]; then
+            echo "backend=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: changes
+    # 변경 확인이 실패하면 건너뛰지 않고 빌드한다.
+    if: ${{ !cancelled() && needs.changes.outputs.backend != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
