@@ -6,7 +6,7 @@ import com.zoonza.punchout.auth.internal.application.port.in.AuthUseCase;
 import com.zoonza.punchout.auth.internal.domain.*;
 import com.zoonza.punchout.common.error.BusinessException;
 import com.zoonza.punchout.user.api.RegisterUserCommand;
-import com.zoonza.punchout.user.api.UserRegistration;
+import com.zoonza.punchout.user.api.UserRegistrar;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +24,7 @@ public class AuthService implements AuthUseCase {
     private final SocialAccountRepository socialAccountRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PendingSignupRepository pendingSignupRepository;
-    private final UserRegistration userRegistration;
+    private final UserRegistrar userRegistrar;
     private final TokenProperties tokenProperties;
     private final Clock clock;
 
@@ -87,6 +87,6 @@ public class AuthService implements AuthUseCase {
                 command.city(),
                 command.industry());
 
-        return userRegistration.register(registerUserCommand);
+        return userRegistrar.register(registerUserCommand);
     }
 }
