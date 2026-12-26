@@ -3,6 +3,9 @@ package com.zoonza.punchout.auth.internal.domain;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Base64;
 
@@ -69,6 +72,24 @@ class RefreshTokenTests {
 			assertThat(token.hash())
 					.matches("[0-9a-f]{64}")
 					.doesNotContain(token.getSecret());
+		}
+	}
+
+	@Nested
+	@DisplayName("쿠키 값에서 읽을 때")
+	class Parse {
+
+		@Test
+		void 발급한_토큰_값을_그대로_되살린다() {
+			assertThat(RefreshToken.parse(token.value()))
+					.hasValueSatisfying(parsed -> assertThat(parsed).usingRecursiveComparison().isEqualTo(token));
+		}
+
+		@ParameterizedTest
+		@NullSource
+		@ValueSource(strings = {"", "no-dot", "not-a-uuid.secret", "0b2f4c1e-8f0a-4a53-9d0e-0f4f0c1f2a3b.", ".secret"})
+		void 형식이_틀린_값은_읽지_않는다(String value) {
+			assertThat(RefreshToken.parse(value)).isEmpty();
 		}
 	}
 }

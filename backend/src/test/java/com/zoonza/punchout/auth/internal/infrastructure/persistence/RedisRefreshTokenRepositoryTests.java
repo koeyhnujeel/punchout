@@ -3,16 +3,20 @@ package com.zoonza.punchout.auth.internal.infrastructure.persistence;
 import com.zoonza.punchout.auth.internal.domain.RefreshToken;
 import com.zoonza.punchout.testcontainers.RedisTest;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 @RedisTest
 class RedisRefreshTokenRepositoryTests {
@@ -67,5 +71,63 @@ class RedisRefreshTokenRepositoryTests {
 
 		assertThat(redisTemplate.opsForHash().get(key, "current")).isEqualTo(rotated.hash());
 		assertThat(redisTemplate.getExpire(key, TimeUnit.SECONDS)).isGreaterThan(Duration.ofHours(1).toSeconds());
+	}
+
+	@Nested
+	@DisplayName("토큰을 교체할 때")
+	class Rotate {
+
+		private static final Duration GRACE = Duration.ofSeconds(10);
+
+		private final RefreshToken next = token.rotate();
+
+		@BeforeEach
+		void 로그인해_둔다() {
+			refreshTokenRepository.save(USER_ID, token, Duration.ofHours(1));
+		}
+
+		@Test
+		void 지금_유효한_토큰이면_새_토큰으로_바꾸고_만료_시간을_다시_늘린다() {
+			assertThat(rotate(token, next)).contains(USER_ID);
+
+			assertThat(redisTemplate.opsForHash().get(key, "current")).isEqualTo(next.hash());
+			assertThat(redisTemplate.getExpire(key, TimeUnit.SECONDS)).isGreaterThan(Duration.ofHours(1).toSeconds());
+		}
+
+		@Test
+		void 새_토큰을_받지_못한_채_연달아_새로고침해도_로그인이_유지된다() {
+			assertThat(rotate(token, next)).contains(USER_ID);
+			assertThat(rotate(token, token.rotate())).contains(USER_ID);
+			assertThat(rotate(token, token.rotate())).contains(USER_ID);
+			assertThat(rotate(next, token.rotate())).contains(USER_ID);
+		}
+
+		@Test
+		void 유예_시간이_지난_옛_토큰이_오면_도난으로_보고_새_토큰까지_못_쓰게_한다() {
+			refreshTokenRepository.rotate(token, next, TTL, Duration.ofMillis(1));
+			await().atMost(Duration.ofSeconds(5))
+					.until(() -> !redisTemplate.opsForHash().hasKey(key, "grace:" + token.hash()));
+
+			assertThat(rotate(token, token.rotate())).isEmpty();
+			assertThat(rotate(next, token.rotate())).isEmpty();
+		}
+
+		@Test
+		void 비밀값을_지어낸_토큰이_오면_로그인을_끊는다() {
+			assertThat(rotate(token.rotate(), token.rotate())).isEmpty();
+			assertThat(redisTemplate.hasKey(key)).isFalse();
+		}
+
+		@Test
+		void 만료됐거나_없는_로그인은_되살리지_않는다() {
+			RefreshToken unknown = RefreshToken.issue();
+
+			assertThat(rotate(unknown, unknown.rotate())).isEmpty();
+			assertThat(redisTemplate.hasKey("refresh:" + unknown.getFamilyId())).isFalse();
+		}
+
+		private Optional<UUID> rotate(RefreshToken presented, RefreshToken nextToken) {
+			return refreshTokenRepository.rotate(presented, nextToken, TTL, GRACE);
+		}
 	}
 }

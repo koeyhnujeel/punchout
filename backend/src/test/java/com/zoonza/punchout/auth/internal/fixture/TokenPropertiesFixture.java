@@ -6,7 +6,8 @@ import java.time.Duration;
 
 public final class TokenPropertiesFixture {
 
-	public static final String SECRET_KEY = "test-only-secret-key";
+	/** 테스트 전용 32바이트 키를 Base64로 인코딩한 값 */
+	public static final String SECRET_KEY = "dGVzdC1vbmx5LXNlY3JldC1rZXktb2YtMzItYnl0ZXM=";
 	public static final Duration ACCESS_TOKEN_TTL = Duration.ofMinutes(30);
 	public static final Duration REFRESH_TOKEN_TTL = Duration.ofDays(14);
 

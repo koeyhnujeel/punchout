@@ -1,6 +1,7 @@
 package com.zoonza.punchout.auth.internal.presentation.oauth2;
 
 import com.zoonza.punchout.auth.internal.application.dto.LoginResult;
+import com.zoonza.punchout.auth.internal.application.dto.RefreshResult;
 import com.zoonza.punchout.auth.internal.application.dto.SignupCommand;
 import com.zoonza.punchout.auth.internal.application.port.in.AuthUseCase;
 
@@ -15,5 +16,10 @@ record StubAuthUseCase(LoginResult loginResult) implements AuthUseCase {
 	@Override
 	public String signup(SignupCommand command) {
 		throw new UnsupportedOperationException("로그인 핸들러는 가입을 부르지 않는다");
+	}
+
+	@Override
+	public RefreshResult refresh(String refreshToken) {
+		throw new UnsupportedOperationException("로그인 핸들러는 재발급을 부르지 않는다");
 	}
 }

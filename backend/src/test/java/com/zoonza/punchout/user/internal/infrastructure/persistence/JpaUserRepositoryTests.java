@@ -2,11 +2,13 @@ package com.zoonza.punchout.user.internal.infrastructure.persistence;
 
 import com.zoonza.punchout.testcontainers.MySqlTest;
 import com.zoonza.punchout.user.internal.domain.Nickname;
+import com.zoonza.punchout.user.internal.domain.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static com.zoonza.punchout.user.internal.fixture.UserFixture.member;
+import static com.zoonza.punchout.user.internal.fixture.UserFixture.withdrawn;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @MySqlTest
@@ -36,5 +38,15 @@ class JpaUserRepositoryTests {
 	@Test
 	void 아무도_쓰지_않는_닉네임은_없다고_답한다() {
 		assertThat(userRepository.existsByNickname(new Nickname("dana_k"))).isFalse();
+	}
+
+	@Test
+	void 탈퇴하지_않은_회원만_ID로_찾는다() {
+		User active = userRepository.save(member("dana_k"));
+		User left = userRepository.save(member("left.exe"));
+		userRepository.save(withdrawn(left));
+
+		assertThat(userRepository.findActiveById(active.getId())).contains(active);
+		assertThat(userRepository.findActiveById(left.getId())).isEmpty();
 	}
 }

@@ -10,7 +10,8 @@ import lombok.experimental.Accessors;
 @Accessors(fluent = true)
 @RequiredArgsConstructor
 public enum AuthErrorCode implements ErrorCode {
-    SIGNUP_EXPIRED(ErrorType.UNAUTHORIZED, "가입 대기 정보가 없거나 만료되었습니다");
+    SIGNUP_EXPIRED(ErrorType.UNAUTHORIZED, "가입 대기 정보가 없거나 만료되었습니다"),
+    SESSION_EXPIRED(ErrorType.UNAUTHORIZED, "로그인 세션이 없거나 만료되었습니다");
 
     private final ErrorType type;
     private final String message;
