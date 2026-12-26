@@ -1,7 +1,7 @@
 package com.zoonza.punchout.user.internal.application;
 
 import com.zoonza.punchout.user.api.RegisterUserCommand;
-import com.zoonza.punchout.user.api.UserRegistration;
+import com.zoonza.punchout.user.api.UserRegistrar;
 import com.zoonza.punchout.user.internal.domain.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
-public class UserCommandService implements UserRegistration {
+public class UserCommandService implements UserRegistrar {
     private static final int MAX_NICKNAME_ATTEMPTS = 5;
 
     private final UserRepository userRepository;

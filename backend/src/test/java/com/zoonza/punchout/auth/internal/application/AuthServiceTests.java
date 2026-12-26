@@ -7,7 +7,7 @@ import com.zoonza.punchout.auth.internal.domain.AuthProvider;
 import com.zoonza.punchout.auth.internal.domain.PendingSignup;
 import com.zoonza.punchout.common.error.BusinessException;
 import com.zoonza.punchout.user.api.RegisterUserCommand;
-import com.zoonza.punchout.user.api.UserRegistration;
+import com.zoonza.punchout.user.api.UserRegistrar;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -38,13 +38,13 @@ class AuthServiceTests {
 	private final SpyPendingSignupRepository pendingSignupRepository = new SpyPendingSignupRepository();
 	private final List<RegisterUserCommand> registered = new ArrayList<>();
 	/** Spy: 회원을 만들라는 요청을 기록하고 정해 둔 회원 id를 돌려준다. */
-	private final UserRegistration spyUserRegistration = command -> {
+	private final UserRegistrar spyUserRegistrar = command -> {
 		registered.add(command);
 		return NEW_USER_ID;
 	};
 	private final AuthService authService = new AuthService(
 			socialAccountRepository, refreshTokenRepository, pendingSignupRepository,
-			spyUserRegistration, tokenProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
+			spyUserRegistrar, tokenProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
 
 	@BeforeEach
 	void 구글_계정_하나를_회원과_연결해_둔다() {
@@ -158,7 +158,7 @@ class AuthServiceTests {
 
 		@Test
 		void 회원을_만들지_못하면_같은_가입_키로_다시_시도할_수_있다() {
-			UserRegistration failingStub = command -> {
+			UserRegistrar failingStub = command -> {
 				throw new IllegalArgumentException("잘못된 입력");
 			};
 			AuthService failingService = new AuthService(

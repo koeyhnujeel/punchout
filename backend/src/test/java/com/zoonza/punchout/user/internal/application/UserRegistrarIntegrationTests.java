@@ -1,7 +1,7 @@
 package com.zoonza.punchout.user.internal.application;
 
 import com.zoonza.punchout.testcontainers.MySqlTest;
-import com.zoonza.punchout.user.api.UserRegistration;
+import com.zoonza.punchout.user.api.UserRegistrar;
 import com.zoonza.punchout.user.internal.domain.City;
 import com.zoonza.punchout.user.internal.domain.Industry;
 import com.zoonza.punchout.user.internal.domain.User;
@@ -21,7 +21,7 @@ import static com.zoonza.punchout.user.internal.fixture.WorkScheduleFixture.week
 import static org.assertj.core.api.Assertions.assertThat;
 
 @MySqlTest
-class UserRegistrationIntegrationTests {
+class UserRegistrarIntegrationTests {
 
 	private static final Instant NOW = Instant.parse("2026-12-24T09:00:00Z");
 
@@ -33,10 +33,10 @@ class UserRegistrationIntegrationTests {
 
 	@Test
 	void 가입한_회원을_돌려받은_ID로_데이터베이스에서_다시_찾을_수_있다() {
-		UserRegistration userRegistration = new UserCommandService(
+		UserRegistrar userRegistrar = new UserCommandService(
 				new JpaUserRepository(jpaRepository), Clock.fixed(NOW, ZoneOffset.UTC));
 
-		UUID userId = userRegistration.register(registerCommand("new_york_ny", "real_estate"));
+		UUID userId = userRegistrar.register(registerCommand("new_york_ny", "real_estate"));
 		entityManager.flush();
 		entityManager.clear();
 
