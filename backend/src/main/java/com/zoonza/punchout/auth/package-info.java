@@ -1,5 +1,5 @@
 @ApplicationModule(
-		allowedDependencies = {"user::api"}
+		allowedDependencies = {"user::api", "common::error"}
 )
 package com.zoonza.punchout.auth;
 
