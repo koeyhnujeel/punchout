@@ -1,5 +1,5 @@
 @ApplicationModule(
-        allowedDependencies = {}
+        allowedDependencies = {"common::error"}
 )
 package com.zoonza.punchout.config;
 
