@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import TimeSelect from '../components/TimeSelect.tsx'
+import { useSession } from '../session.ts'
 import { loadShift, saveShift } from '../shift.ts'
 import { signup, type SignupResult } from '../signup.ts'
 import { CITIES, INDUSTRIES, timeZoneOptions, type Option } from '../signupOptions.ts'
@@ -12,6 +13,7 @@ const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export default function SignUpPage() {
   const navigate = useNavigate()
+  const { reloadSession } = useSession()
   const [shift, setShift] = useState(loadShift)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<Exclude<SignupResult, 'completed'> | null>(null)
@@ -35,6 +37,8 @@ export default function SignUpPage() {
 
     if (result === 'completed') {
       saveShift(shift)
+      // 메인 화면이 게스트 모습으로 먼저 보이지 않게, 회원 정보를 받은 뒤에 옮긴다.
+      await reloadSession()
       navigate('/', { replace: true })
       return
     }

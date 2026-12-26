@@ -3,9 +3,12 @@ import {
   DEFAULT_SHIFT,
   formatDuration,
   formatTime,
+  fromLocalTime,
+  loadSavedShift,
   loadShift,
   saveShift,
   secondsUntilFreedom,
+  toLocalTime,
   type Shift,
 } from './shift.ts'
 
@@ -118,6 +121,18 @@ describe('출퇴근 시각 저장', () => {
     stubStorage(saved)
 
     expect(loadShift()).toEqual(DEFAULT_SHIFT)
+    expect(loadSavedShift()).toBeNull()
+  })
+})
+
+describe('서버와 주고받는 시각', () => {
+  it.each([
+    [time(0), '00:00'],
+    [time(9), '09:00'],
+    [time(17, 30), '17:30'],
+  ])('%i분과 %s를 서로 바꾼다', (minutes, localTime) => {
+    expect(toLocalTime(minutes)).toBe(localTime)
+    expect(fromLocalTime(localTime)).toBe(minutes)
   })
 })
 

@@ -1,4 +1,4 @@
-import type { Shift } from './shift.ts'
+import { toLocalTime, type Shift } from './shift.ts'
 
 export type SignupForm = {
   shift: Shift
@@ -30,10 +30,4 @@ export async function signup({ shift, timeZone, industry, city }: SignupForm): P
   } catch {
     return 'failed'
   }
-}
-
-/** 540 → 09:00 */
-function toLocalTime(minutes: number): string {
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`
 }

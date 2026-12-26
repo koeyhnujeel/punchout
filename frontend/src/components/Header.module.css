@@ -2,6 +2,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* 로그인 상태를 확인하는 동안에도 높이가 바뀌지 않게 한다. */
+  min-height: 60px;
   padding: 12px 20px;
   background: var(--surface-2);
   border-bottom: 1px solid var(--border);
@@ -26,4 +28,9 @@
 
 .signIn:hover {
   background: var(--surface-1);
+}
+
+.nickname {
+  font-size: 14px;
+  font-weight: 500;
 }
