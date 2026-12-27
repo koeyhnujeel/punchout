@@ -93,13 +93,7 @@ export default function SignUpPage() {
 
         {error && (
           <p role="alert" className={styles.error}>
-            {error === 'expired' ? (
-              <>
-                Your sign-up expired. <Link to="/signin">Sign in again</Link>
-              </>
-            ) : (
-              'Something went wrong. Please try again.'
-            )}
+            <SignupError error={error} />
           </p>
         )}
 
@@ -109,6 +103,25 @@ export default function SignUpPage() {
       </form>
     </main>
   )
+}
+
+function SignupError({ error }: { error: Exclude<SignupResult, 'completed'> }) {
+  switch (error) {
+    case 'expired':
+      return (
+        <>
+          Your sign-up expired. <Link to="/signin">Sign in again</Link>
+        </>
+      )
+    case 'alreadySignedUp':
+      return (
+        <>
+          You're already signed up. <Link to="/signin">Sign in</Link>
+        </>
+      )
+    case 'failed':
+      return 'Something went wrong. Please try again.'
+  }
 }
 
 type OptionalQuestionProps = {

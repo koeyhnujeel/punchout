@@ -34,6 +34,7 @@ describe('가입 요청', () => {
   it.each([
     [200, 'completed'],
     [401, 'expired'],
+    [409, 'alreadySignedUp'],
     [400, 'failed'],
     [500, 'failed'],
   ])('응답이 %i이면 %s로 본다', async (status, expected) => {
