@@ -17,6 +17,7 @@ import java.util.UUID;
 @Repository
 @RequiredArgsConstructor
 public class RedisRefreshTokenRepository implements RefreshTokenRepository {
+    private static final String ROTATED = "ROTATED";
     private static final String REUSED = "REUSED";
 
     private static final RedisScript<Long> SAVE = RedisScript.of("""
@@ -40,7 +41,7 @@ public class RedisRefreshTokenRepository implements RefreshTokenRepository {
             redis.call('HPEXPIRE', KEYS[1], ARGV[4], 'FIELDS', 1, retired)
             redis.call('PEXPIRE', KEYS[1], ARGV[3])
 
-            return redis.call('HGET', KEYS[1], 'userId')
+            return 'ROTATED'
             """, String.class);
 
     private final StringRedisTemplate redisTemplate;
@@ -54,7 +55,13 @@ public class RedisRefreshTokenRepository implements RefreshTokenRepository {
     }
 
     @Override
-    public Optional<UUID> rotate(
+    public Optional<UUID> findUserIdByFamilyId(UUID familyId) {
+        return Optional.ofNullable(redisTemplate.<String, String>opsForHash().get(getKey(familyId), "userId"))
+                .map(UUID::fromString);
+    }
+
+    @Override
+    public boolean rotate(
             RefreshToken presented,
             RefreshToken next,
             Duration ttl,
@@ -67,10 +74,9 @@ public class RedisRefreshTokenRepository implements RefreshTokenRepository {
 
         if (REUSED.equals(result)) {
             log.warn("이미 교체된 리프레시 토큰이 다시 사용되어 로그인을 끊었습니다. familyId={}", presented.getFamilyId());
-            return Optional.empty();
         }
 
-        return Optional.ofNullable(result).map(UUID::fromString);
+        return ROTATED.equals(result);
     }
 
     @Override

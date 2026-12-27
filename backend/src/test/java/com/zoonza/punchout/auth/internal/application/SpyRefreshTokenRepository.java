@@ -21,17 +21,24 @@ class SpyRefreshTokenRepository implements RefreshTokenRepository {
 	}
 
 	@Override
-	public Optional<UUID> rotate(RefreshToken presented, RefreshToken next, Duration ttl, Duration gracePeriod) {
-		Optional<UUID> userId = saved.stream()
-				.filter(entry -> entry.refreshToken().value().equals(presented.value()))
+	public Optional<UUID> findUserIdByFamilyId(UUID familyId) {
+		return saved.stream()
+				.filter(entry -> entry.refreshToken().getFamilyId().equals(familyId))
 				.map(Saved::userId)
 				.findFirst();
-		userId.ifPresent(id -> {
-			saved.removeIf(entry -> entry.refreshToken().value().equals(presented.value()));
-			saved.add(new Saved(id, next, ttl));
+	}
+
+	@Override
+	public boolean rotate(RefreshToken presented, RefreshToken next, Duration ttl, Duration gracePeriod) {
+		Optional<Saved> current = saved.stream()
+				.filter(entry -> entry.refreshToken().value().equals(presented.value()))
+				.findFirst();
+		current.ifPresent(entry -> {
+			saved.remove(entry);
+			saved.add(new Saved(entry.userId(), next, ttl));
 			gracePeriods.add(gracePeriod);
 		});
-		return userId;
+		return current.isPresent();
 	}
 
 	@Override

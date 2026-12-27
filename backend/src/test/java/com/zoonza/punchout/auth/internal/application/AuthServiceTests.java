@@ -254,6 +254,30 @@ class AuthServiceTests {
 		}
 
 		@Test
+		void 진짜_로그인의_비밀값을_지어낸_토큰이면_거절한다() {
+			String familyId = login("google-1").split("\\.")[0];
+
+			assertSessionExpired(familyId + ".forged");
+		}
+
+		/** 토큰을 먼저 바꾸면, 새 토큰을 받지 못한 사용자가 나중에 옛 토큰으로 다시 와서 도난으로 잡힌다. */
+		@Test
+		void 회원을_조회하다_실패하면_토큰을_바꾸지_않아_같은_토큰으로_다시_시도할_수_있다() {
+			String refreshToken = login("google-1");
+			UserFinder failingStub = userId -> {
+				throw new IllegalStateException("DB에 연결할 수 없습니다");
+			};
+			AuthService failingService = new AuthService(
+					socialAccountRepository, refreshTokenRepository, pendingSignupRepository, spyUserRegistrar,
+					failingStub, stubAccessTokenIssuer, tokenProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
+
+			assertThatIllegalStateException().isThrownBy(() -> failingService.refresh(refreshToken));
+
+			assertThat(refreshTokenRepository.saved()).singleElement()
+					.satisfies(saved -> assertThat(saved.refreshToken().value()).isEqualTo(refreshToken));
+		}
+
+		@Test
 		void 회원이_이미_없으면_거절한다() {
 			socialAccountRepository.save(googleAccount(UUID.randomUUID(), "google-of-withdrawn-user"));
 

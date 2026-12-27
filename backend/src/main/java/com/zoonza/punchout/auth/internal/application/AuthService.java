@@ -68,19 +68,18 @@ public class AuthService implements AuthUseCase {
         RefreshToken presented = RefreshToken.parse(refreshToken)
                 .orElseThrow(this::sessionExpired);
 
-        RefreshToken rotated = presented.rotate();
-
-        UUID userId = refreshTokenRepository
-                .rotate(presented, rotated, tokenProperties.refreshTokenTtl(), ROTATION_GRACE_PERIOD)
+        UUID userId = refreshTokenRepository.findUserIdByFamilyId(presented.getFamilyId())
                 .orElseThrow(this::sessionExpired);
 
         UserInfo user = userFinder.find(userId)
                 .orElseThrow(this::sessionExpired);
 
-        return new RefreshResult(
-                accessTokenIssuer.issue(userId, user.role()),
-                rotated.value(),
-                user);
+        String accessToken = accessTokenIssuer.issue(userId, user.role());
+
+        // 교체한 뒤에 실패하면 새 토큰을 받지 못한 사용자가 옛 토큰으로 다시 와서 도난으로 잡힌다. 그래서 마지막에 한다.
+        RefreshToken rotated = rotate(presented);
+
+        return new RefreshResult(accessToken, rotated.value(), user);
     }
 
     @Override
@@ -88,6 +87,18 @@ public class AuthService implements AuthUseCase {
         RefreshToken.parse(refreshToken)
                 .map(RefreshToken::getFamilyId)
                 .ifPresent(refreshTokenRepository::deleteByFamilyId);
+    }
+
+    private RefreshToken rotate(RefreshToken presented) {
+        RefreshToken next = presented.rotate();
+
+        boolean rotated = refreshTokenRepository.rotate(
+                presented, next, tokenProperties.refreshTokenTtl(), ROTATION_GRACE_PERIOD);
+        if (!rotated) {
+            throw sessionExpired();
+        }
+
+        return next;
     }
 
     private BusinessException sessionExpired() {
