@@ -3,9 +3,11 @@ package com.zoonza.punchout.user.internal.infrastructure.persistence;
 import com.zoonza.punchout.testcontainers.MySqlTest;
 import com.zoonza.punchout.user.internal.domain.Nickname;
 import com.zoonza.punchout.user.internal.domain.User;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 
 import static com.zoonza.punchout.user.internal.fixture.UserFixture.member;
 import static com.zoonza.punchout.user.internal.fixture.UserFixture.withdrawn;
@@ -16,6 +18,9 @@ class JpaUserRepositoryTests {
 
 	@Autowired
 	UserJpaRepository jpaRepository;
+
+	@Autowired
+	TestEntityManager entityManager;
 
 	JpaUserRepository userRepository;
 
@@ -48,5 +53,16 @@ class JpaUserRepositoryTests {
 
 		assertThat(userRepository.findActiveById(active.getId())).contains(active);
 		assertThat(userRepository.findActiveById(left.getId())).isEmpty();
+	}
+
+	@Test
+	void 회원을_ID로_찾으면_프로필도_한_번에_가져온다() {
+		User saved = userRepository.save(member("dana_k"));
+		entityManager.flush();
+		entityManager.clear();
+
+		User found = userRepository.findActiveById(saved.getId()).orElseThrow();
+
+		assertThat(Hibernate.isInitialized(found.getProfile())).isTrue();
 	}
 }
