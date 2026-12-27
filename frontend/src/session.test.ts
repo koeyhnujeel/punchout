@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { refreshSession } from './session.ts'
+import { logout, refreshSession } from './session.ts'
 
 const memberResponse = () =>
   Response.json({
@@ -86,5 +86,50 @@ describe('로그인 상태 확인', () => {
     vi.stubGlobal('fetch', async () => memberResponse())
 
     expect(await refreshSession()).toMatchObject({ status: 'member' })
+  })
+})
+
+describe('로그아웃', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { locks: fakeLocks() })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    [204, true],
+    [500, false],
+  ])('응답이 %i이면 성공 여부는 %s이다', async (status, expected) => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect(await logout()).toBe(expected)
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/auth/logout',
+      expect.objectContaining({ method: 'POST' }),
+    )
+  })
+
+  it('서버에 연결하지 못하면 아직 로그인된 것으로 본다', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('Failed to fetch')
+    })
+
+    expect(await logout()).toBe(false)
+  })
+
+  it('다른 탭의 재발급이 끝난 뒤에 로그아웃한다', async () => {
+    const finished: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url === '/api/auth/refresh') await new Promise((resolve) => setTimeout(resolve, 10))
+      finished.push(url)
+      return url === '/api/auth/refresh' ? memberResponse() : new Response(null, { status: 204 })
+    })
+
+    await Promise.all([refreshSession(), logout()])
+
+    expect(finished).toEqual(['/api/auth/refresh', '/api/auth/logout'])
   })
 })
