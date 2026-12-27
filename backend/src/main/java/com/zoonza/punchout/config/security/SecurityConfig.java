@@ -4,7 +4,6 @@ import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -14,7 +13,6 @@ import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequ
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 
 @Configuration(proxyBeanMethods = false)
@@ -25,7 +23,8 @@ class SecurityConfig {
 			HttpSecurity http,
 			AuthenticationSuccessHandler successHandler,
 			AuthenticationFailureHandler failureHandler,
-			AuthorizationRequestRepository<OAuth2AuthorizationRequest> authorizationRequestRepository) throws Exception {
+			AuthorizationRequestRepository<OAuth2AuthorizationRequest> authorizationRequestRepository,
+			ProblemDetailSecurityHandler securityHandler) throws Exception {
 		return http
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.csrf(AbstractHttpConfigurer::disable)
@@ -44,9 +43,14 @@ class SecurityConfig {
 						.successHandler(successHandler)
 						.failureHandler(failureHandler)
 				)
-				.oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
+				.oauth2ResourceServer(oauth2 -> oauth2
+						.jwt(Customizer.withDefaults())
+						.authenticationEntryPoint(securityHandler)
+						.accessDeniedHandler(securityHandler)
+				)
 				.exceptionHandling(exceptions -> exceptions
-						.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+						.authenticationEntryPoint(securityHandler)
+						.accessDeniedHandler(securityHandler)
 				)
 				.build();
 	}
