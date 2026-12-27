@@ -1,24 +1,34 @@
 package com.zoonza.punchout.user.internal.application;
 
+import com.zoonza.punchout.common.error.BusinessException;
+import com.zoonza.punchout.user.api.RegisterUserCommand;
 import com.zoonza.punchout.user.internal.domain.City;
 import com.zoonza.punchout.user.internal.domain.Industry;
 import com.zoonza.punchout.user.internal.domain.User;
+import com.zoonza.punchout.user.internal.domain.UserErrorCode;
 import com.zoonza.punchout.user.internal.domain.UserRole;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static com.zoonza.punchout.user.internal.application.SpyUserRepository.firstNicknamesTaken;
 import static com.zoonza.punchout.user.internal.fixture.RegisterUserCommandFixture.registerCommand;
+import static com.zoonza.punchout.user.internal.fixture.WorkScheduleFixture.NEW_YORK;
+import static com.zoonza.punchout.user.internal.fixture.WorkScheduleFixture.WORK_END;
+import static com.zoonza.punchout.user.internal.fixture.WorkScheduleFixture.WORK_START;
 import static com.zoonza.punchout.user.internal.fixture.WorkScheduleFixture.weekdaySchedule;
 import static org.assertj.core.api.Assertions.*;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 class UserCommandServiceTests {
 
@@ -50,16 +60,24 @@ class UserCommandServiceTests {
 		assertThat(saved.getProfile().getIndustry()).isNull();
 	}
 
-	@Test
-	void 목록에_없는_도시나_업계를_보내면_저장하지_않고_거절한다() {
-		assertThatIllegalArgumentException()
-				.isThrownBy(() -> userCommandService.register(registerCommand("atlantis", "real_estate")))
-				.withMessageContaining("atlantis");
-		assertThatIllegalArgumentException()
-				.isThrownBy(() -> userCommandService.register(registerCommand("new_york_ny", "piracy")))
-				.withMessageContaining("piracy");
+	@ParameterizedTest
+	@MethodSource
+	void 잘못된_입력을_보내면_저장하지_않고_무엇이_틀렸는지_원인을_담아_거절한다(
+			RegisterUserCommand command, String expectedCause) {
+		assertThatExceptionOfType(BusinessException.class)
+				.isThrownBy(() -> userCommandService.register(command))
+				.satisfies(e -> assertThat(e.getErrorCode()).isEqualTo(UserErrorCode.INVALID_USER_INFO))
+				.havingCause().withMessageContaining(expectedCause);
 
 		assertThat(userRepository.isEmpty()).isTrue();
+	}
+
+	static Stream<Arguments> 잘못된_입력을_보내면_저장하지_않고_무엇이_틀렸는지_원인을_담아_거절한다() {
+		return Stream.of(
+				arguments(registerCommand("atlantis", "real_estate"), "atlantis"),
+				arguments(registerCommand("new_york_ny", "piracy"), "piracy"),
+				arguments(new RegisterUserCommand(WORK_START, WORK_START, NEW_YORK, null, null), "같을 수 없습니다"),
+				arguments(new RegisterUserCommand(WORK_START, WORK_END, ZoneOffset.ofHours(-5), null, null), "-05:00"));
 	}
 
 	@Nested

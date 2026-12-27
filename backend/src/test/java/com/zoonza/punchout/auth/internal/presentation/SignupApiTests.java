@@ -6,6 +6,7 @@ import com.zoonza.punchout.testcontainers.ApiTest;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -79,15 +80,35 @@ class SignupApiTests {
 		mockMvc.perform(signup(body).cookie(signupKeyCookie())).andExpect(status().isBadRequest());
 	}
 
+	@ParameterizedTest
+	@CsvSource({"new_york_ny, atlantis", "finance, piracy", "17:30, 09:00", "America/New_York, -05:00"})
+	void 입력한_값이_잘못됐으면_400과_오류_코드로_거절한다(String valid, String invalid) throws Exception {
+		mockMvc.perform(signup(REQUEST_BODY.replace(valid, invalid)).cookie(signupKeyCookie()))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_USER_INFO"))
+				.andExpect(cookie().doesNotExist("refresh_token"));
+	}
+
+	@Test
+	void 다른_기기에서_먼저_가입한_계정이면_409와_오류_코드로_답한다() throws Exception {
+		Cookie otherDeviceCookie = signupKeyCookie();
+		Cookie thisDeviceCookie = signupKeyCookie();
+		mockMvc.perform(signup(REQUEST_BODY).cookie(otherDeviceCookie)).andExpect(status().isOk());
+
+		mockMvc.perform(signup(REQUEST_BODY).cookie(thisDeviceCookie))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("ALREADY_SIGNED_UP"))
+				.andExpect(cookie().doesNotExist("refresh_token"));
+	}
+
 	@Test
 	void 구글_계정_연결에_실패하면_만들던_회원도_남기지_않는다() {
-		String firstTabKey = signupKey();
-		String secondTabKey = signupKey();
-		authUseCase.signup(signupCommand(firstTabKey));
+		String tooLongSub = "1".repeat(1000);
+		String signupKey = ((LoginResult.SignupRequired) authUseCase.login("google", tooLongSub)).signupKey();
 		int usersBefore = countUsers();
 
-		assertThatThrownBy(() -> authUseCase.signup(signupCommand(secondTabKey)))
-				.hasStackTraceContaining("uq_social_accounts_provider_sub");
+		assertThatThrownBy(() -> authUseCase.signup(signupCommand(signupKey)))
+				.hasStackTraceContaining("Data too long for column 'sub'");
 
 		assertThat(countUsers()).isEqualTo(usersBefore);
 	}
