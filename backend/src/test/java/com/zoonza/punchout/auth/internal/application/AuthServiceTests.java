@@ -245,15 +245,42 @@ class AuthServiceTests {
 			assertSessionExpired(login("google-of-withdrawn-user"));
 		}
 
-		private String login(String sub) {
-			return ((LoginResult.LoginCompleted) authService.login("google", sub)).refreshToken();
-		}
-
 		private void assertSessionExpired(String refreshToken) {
 			assertThatExceptionOfType(BusinessException.class)
 					.isThrownBy(() -> authService.refresh(refreshToken))
 					.satisfies(e -> assertThat(e.getErrorCode()).isEqualTo(AuthErrorCode.SESSION_EXPIRED));
 		}
+	}
+
+	@Nested
+	@DisplayName("로그아웃하면")
+	class WhenLoggingOut {
+
+		@Test
+		void 이_기기의_로그인만_끊고_다른_기기의_로그인은_남긴다() {
+			String thisDevice = login("google-1");
+			String otherDevice = login("google-1");
+
+			authService.logout(thisDevice);
+
+			assertThat(refreshTokenRepository.saved()).singleElement()
+					.satisfies(saved -> assertThat(saved.refreshToken().value()).isEqualTo(otherDevice));
+		}
+
+		@ParameterizedTest
+		@NullSource
+		@ValueSource(strings = {"broken", "0b2f4c1e-8f0a-4a53-9d0e-0f4f0c1f2a3b.unknown"})
+		void 쿠키가_없거나_모르는_토큰이어도_조용히_끝낸다(String refreshToken) {
+			login("google-1");
+
+			assertThatNoException().isThrownBy(() -> authService.logout(refreshToken));
+
+			assertThat(refreshTokenRepository.saved()).hasSize(1);
+		}
+	}
+
+	private String login(String sub) {
+		return ((LoginResult.LoginCompleted) authService.login("google", sub)).refreshToken();
 	}
 
 	@Test

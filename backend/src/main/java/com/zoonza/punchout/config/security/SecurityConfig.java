@@ -33,7 +33,8 @@ class SecurityConfig {
 				.logout(AbstractHttpConfigurer::disable)
 				.authorizeHttpRequests(requests -> requests
 						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-						.requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/refresh").permitAll()
+						.requestMatchers(HttpMethod.POST,
+								"/api/auth/signup", "/api/auth/refresh", "/api/auth/logout").permitAll()
 						.anyRequest().authenticated()
 				)
 				.oauth2Login(oauth2 -> oauth2

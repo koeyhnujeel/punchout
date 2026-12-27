@@ -73,6 +73,11 @@ public class RedisRefreshTokenRepository implements RefreshTokenRepository {
         return Optional.ofNullable(result).map(UUID::fromString);
     }
 
+    @Override
+    public void deleteByFamilyId(UUID familyId) {
+        redisTemplate.delete(getKey(familyId));
+    }
+
     private String getKey(UUID familyId) {
         return "refresh:" + familyId;
     }

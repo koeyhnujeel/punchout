@@ -10,4 +10,7 @@ public interface AuthUseCase {
     String signup(SignupCommand command);
 
     RefreshResult refresh(String refreshToken);
+
+    /** 이 기기의 로그인만 끊는다. 이미 끊긴 로그인이면 아무 일도 하지 않는다. */
+    void logout(String refreshToken);
 }
