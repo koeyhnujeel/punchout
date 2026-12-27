@@ -34,6 +34,11 @@ class SpyRefreshTokenRepository implements RefreshTokenRepository {
 		return userId;
 	}
 
+	@Override
+	public void deleteByFamilyId(UUID familyId) {
+		saved.removeIf(entry -> entry.refreshToken().getFamilyId().equals(familyId));
+	}
+
 	List<Duration> gracePeriods() {
 		return gracePeriods;
 	}

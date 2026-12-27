@@ -22,4 +22,9 @@ record StubAuthUseCase(LoginResult loginResult) implements AuthUseCase {
 	public RefreshResult refresh(String refreshToken) {
 		throw new UnsupportedOperationException("로그인 핸들러는 재발급을 부르지 않는다");
 	}
+
+	@Override
+	public void logout(String refreshToken) {
+		throw new UnsupportedOperationException("로그인 핸들러는 로그아웃을 부르지 않는다");
+	}
 }

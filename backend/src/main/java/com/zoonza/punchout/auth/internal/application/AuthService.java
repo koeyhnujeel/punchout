@@ -82,6 +82,13 @@ public class AuthService implements AuthUseCase {
                 user);
     }
 
+    @Override
+    public void logout(String refreshToken) {
+        RefreshToken.parse(refreshToken)
+                .map(RefreshToken::getFamilyId)
+                .ifPresent(refreshTokenRepository::deleteByFamilyId);
+    }
+
     private BusinessException sessionExpired() {
         return new BusinessException(AuthErrorCode.SESSION_EXPIRED);
     }

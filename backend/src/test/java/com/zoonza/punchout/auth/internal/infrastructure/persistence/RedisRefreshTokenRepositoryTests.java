@@ -73,6 +73,16 @@ class RedisRefreshTokenRepositoryTests {
 		assertThat(redisTemplate.getExpire(key, TimeUnit.SECONDS)).isGreaterThan(Duration.ofHours(1).toSeconds());
 	}
 
+	@Test
+	void 지운_로그인은_남아_있는_토큰으로도_되살릴_수_없다() {
+		refreshTokenRepository.save(USER_ID, token, TTL);
+
+		refreshTokenRepository.deleteByFamilyId(token.getFamilyId());
+
+		assertThat(refreshTokenRepository.rotate(token, token.rotate(), TTL, Duration.ofSeconds(10))).isEmpty();
+		assertThat(redisTemplate.hasKey(key)).isFalse();
+	}
+
 	@Nested
 	@DisplayName("토큰을 교체할 때")
 	class Rotate {
