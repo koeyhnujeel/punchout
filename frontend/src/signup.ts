@@ -8,8 +8,11 @@ export type SignupForm = {
   city: string | null
 }
 
-/** expired: 로그인한 지 오래돼 가입 정보가 사라졌으니 다시 로그인해야 한다. */
-export type SignupResult = 'completed' | 'expired' | 'failed'
+/**
+ * expired: 로그인한 지 오래돼 가입 정보가 사라졌으니 다시 로그인해야 한다.
+ * alreadySignedUp: 다른 기기에서 먼저 가입했으니 로그인하면 된다.
+ */
+export type SignupResult = 'completed' | 'expired' | 'alreadySignedUp' | 'failed'
 
 export async function signup({ shift, timeZone, industry, city }: SignupForm): Promise<SignupResult> {
   try {
@@ -26,7 +29,9 @@ export async function signup({ shift, timeZone, industry, city }: SignupForm): P
     })
 
     if (response.ok) return 'completed'
-    return response.status === 401 ? 'expired' : 'failed'
+    if (response.status === 401) return 'expired'
+    if (response.status === 409) return 'alreadySignedUp'
+    return 'failed'
   } catch {
     return 'failed'
   }
