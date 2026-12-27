@@ -11,7 +11,10 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -25,7 +28,16 @@ class SecurityConfigTests {
 	void 로그인하지_않고_회원_API를_부르면_로그인_화면으로_보내지_않고_401로_답한다() throws Exception {
 		mockMvc.perform(get("/api/settings"))
 				.andExpect(status().isUnauthorized())
-				.andExpect(redirectedUrl(null));
+				.andExpect(redirectedUrl(null))
+				.andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+	}
+
+	@Test
+	void 쓸_수_없는_액세스_토큰이면_오류_코드와_함께_401로_답한다() throws Exception {
+		mockMvc.perform(get("/api/settings").header("Authorization", "Bearer broken"))
+				.andExpect(status().isUnauthorized())
+				.andExpect(header().string("WWW-Authenticate", startsWith("Bearer error=\"invalid_token\"")))
+				.andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 	}
 
 	@Nested

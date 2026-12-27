@@ -80,22 +80,26 @@ class SignupApiTests {
 	void 필수_항목이_하나라도_빠지면_400으로_거절한다(String missingField) throws Exception {
 		String body = requestBody.replace("\"" + missingField + "\"", "\"ignored\"");
 
-		mockMvc.perform(signup(body).cookie(signupKeyCookie())).andExpect(status().isBadRequest());
+		mockMvc.perform(signup(body).cookie(signupKeyCookie()))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"));
 	}
 
 	@ParameterizedTest
 	@CsvSource({"new_york_ny, atlantis", "finance, piracy", "17:30, 09:00", "America/New_York, -05:00"})
-	void 입력한_값이_잘못됐으면_가입할_수_없다(String valid, String invalid) {
-		assertThatThrownBy(() -> mockMvc.perform(
-				signup(requestBody.replace(valid, invalid)).cookie(signupKeyCookie())))
-				.hasRootCauseInstanceOf(IllegalArgumentException.class);
+	void 입력한_값이_잘못됐으면_500과_오류_코드로_거절한다(String valid, String invalid) throws Exception {
+		mockMvc.perform(signup(requestBody.replace(valid, invalid)).cookie(signupKeyCookie()))
+				.andExpect(status().isInternalServerError())
+				.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"))
+				.andExpect(cookie().doesNotExist("refresh_token"));
 	}
 
 	@Test
-	void 닉네임이_규칙에_맞지_않으면_가입할_수_없다() {
-		assertThatThrownBy(() -> mockMvc.perform(
-				signup(BODY_FORMAT.formatted("has space")).cookie(signupKeyCookie())))
-				.hasRootCauseInstanceOf(IllegalArgumentException.class);
+	void 닉네임이_규칙에_맞지_않으면_500과_오류_코드로_거절한다() throws Exception {
+		mockMvc.perform(signup(BODY_FORMAT.formatted("has space")).cookie(signupKeyCookie()))
+				.andExpect(status().isInternalServerError())
+				.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"))
+				.andExpect(cookie().doesNotExist("refresh_token"));
 	}
 
 	@Test
