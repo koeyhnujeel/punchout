@@ -11,7 +11,6 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.time.Duration;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -74,12 +73,20 @@ class RedisRefreshTokenRepositoryTests {
 	}
 
 	@Test
+	void 로그인한_회원의_ID를_찾는다() {
+		refreshTokenRepository.save(USER_ID, token, TTL);
+
+		assertThat(refreshTokenRepository.findUserIdByFamilyId(token.getFamilyId())).contains(USER_ID);
+		assertThat(refreshTokenRepository.findUserIdByFamilyId(UUID.randomUUID())).isEmpty();
+	}
+
+	@Test
 	void 지운_로그인은_남아_있는_토큰으로도_되살릴_수_없다() {
 		refreshTokenRepository.save(USER_ID, token, TTL);
 
 		refreshTokenRepository.deleteByFamilyId(token.getFamilyId());
 
-		assertThat(refreshTokenRepository.rotate(token, token.rotate(), TTL, Duration.ofSeconds(10))).isEmpty();
+		assertThat(refreshTokenRepository.rotate(token, token.rotate(), TTL, Duration.ofSeconds(10))).isFalse();
 		assertThat(redisTemplate.hasKey(key)).isFalse();
 	}
 
@@ -98,7 +105,7 @@ class RedisRefreshTokenRepositoryTests {
 
 		@Test
 		void 지금_유효한_토큰이면_새_토큰으로_바꾸고_만료_시간을_다시_늘린다() {
-			assertThat(rotate(token, next)).contains(USER_ID);
+			assertThat(rotate(token, next)).isTrue();
 
 			assertThat(redisTemplate.opsForHash().get(key, "current")).isEqualTo(next.hash());
 			assertThat(redisTemplate.getExpire(key, TimeUnit.SECONDS)).isGreaterThan(Duration.ofHours(1).toSeconds());
@@ -106,10 +113,10 @@ class RedisRefreshTokenRepositoryTests {
 
 		@Test
 		void 새_토큰을_받지_못한_채_연달아_새로고침해도_로그인이_유지된다() {
-			assertThat(rotate(token, next)).contains(USER_ID);
-			assertThat(rotate(token, token.rotate())).contains(USER_ID);
-			assertThat(rotate(token, token.rotate())).contains(USER_ID);
-			assertThat(rotate(next, token.rotate())).contains(USER_ID);
+			assertThat(rotate(token, next)).isTrue();
+			assertThat(rotate(token, token.rotate())).isTrue();
+			assertThat(rotate(token, token.rotate())).isTrue();
+			assertThat(rotate(next, token.rotate())).isTrue();
 		}
 
 		@Test
@@ -118,13 +125,13 @@ class RedisRefreshTokenRepositoryTests {
 			await().atMost(Duration.ofSeconds(5))
 					.until(() -> !redisTemplate.opsForHash().hasKey(key, "grace:" + token.hash()));
 
-			assertThat(rotate(token, token.rotate())).isEmpty();
-			assertThat(rotate(next, token.rotate())).isEmpty();
+			assertThat(rotate(token, token.rotate())).isFalse();
+			assertThat(rotate(next, token.rotate())).isFalse();
 		}
 
 		@Test
 		void 비밀값을_지어낸_토큰이_오면_로그인을_끊는다() {
-			assertThat(rotate(token.rotate(), token.rotate())).isEmpty();
+			assertThat(rotate(token.rotate(), token.rotate())).isFalse();
 			assertThat(redisTemplate.hasKey(key)).isFalse();
 		}
 
@@ -132,11 +139,11 @@ class RedisRefreshTokenRepositoryTests {
 		void 만료됐거나_없는_로그인은_되살리지_않는다() {
 			RefreshToken unknown = RefreshToken.issue();
 
-			assertThat(rotate(unknown, unknown.rotate())).isEmpty();
+			assertThat(rotate(unknown, unknown.rotate())).isFalse();
 			assertThat(redisTemplate.hasKey("refresh:" + unknown.getFamilyId())).isFalse();
 		}
 
-		private Optional<UUID> rotate(RefreshToken presented, RefreshToken nextToken) {
+		private boolean rotate(RefreshToken presented, RefreshToken nextToken) {
 			return refreshTokenRepository.rotate(presented, nextToken, TTL, GRACE);
 		}
 	}
