@@ -1,9 +1,12 @@
 package com.zoonza.punchout.user.internal.domain;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -47,6 +50,22 @@ class WorkScheduleTests {
 	void 시간대가_없으면_만들_수_없다() {
 		assertThatIllegalArgumentException().isThrownBy(() -> new WorkSchedule(null, WORK_START, WORK_END, MONDAY))
 				.withMessageContaining("시간대");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"-05:00", "UTC-05:00", "GMT-5", "Z"})
+	void 서머타임을_따르지_않는_고정_시차로는_만들_수_없다(String timeZone) {
+		assertThatIllegalArgumentException()
+				.isThrownBy(() -> new WorkSchedule(ZoneId.of(timeZone), WORK_START, WORK_END, MONDAY))
+				.withMessageContaining("지역 시간대");
+	}
+
+	/** 브라우저가 알려 주는 시간대에는 옛 이름이나 서머타임이 없는 지역도 있다. */
+	@ParameterizedTest
+	@ValueSource(strings = {"America/Phoenix", "Pacific/Honolulu", "America/Detroit", "US/Eastern"})
+	void 지역_이름으로_된_시간대는_모두_받는다(String timeZone) {
+		assertThat(new WorkSchedule(ZoneId.of(timeZone), WORK_START, WORK_END, MONDAY).timeZone())
+				.isEqualTo(ZoneId.of(timeZone));
 	}
 
 	@Test

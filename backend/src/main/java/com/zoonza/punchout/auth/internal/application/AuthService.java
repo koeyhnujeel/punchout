@@ -48,6 +48,7 @@ public class AuthService implements AuthUseCase {
     @Transactional
     public String signup(SignupCommand command) {
         PendingSignup pendingSignup = findPendingSignup(command.signupKey());
+        validateNotSignedUp(pendingSignup);
         UUID userId = registerUser(command);
 
         SocialAccount socialAccount = SocialAccount.link(
@@ -115,6 +116,13 @@ public class AuthService implements AuthUseCase {
         return Optional.ofNullable(signupKey)
                 .flatMap(pendingSignupRepository::findBySignupKey)
                 .orElseThrow(() -> new BusinessException(AuthErrorCode.SIGNUP_EXPIRED));
+    }
+
+    /** 가입 화면을 여러 기기에서 열어 두면 다른 기기에서 먼저 가입했을 수 있다. */
+    private void validateNotSignedUp(PendingSignup pendingSignup) {
+        if (socialAccountRepository.findByProviderAndSub(pendingSignup.provider(), pendingSignup.sub()).isPresent()) {
+            throw new BusinessException(AuthErrorCode.ALREADY_SIGNED_UP);
+        }
     }
 
     private UUID registerUser(SignupCommand command) {

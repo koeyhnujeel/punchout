@@ -199,10 +199,24 @@ class AuthServiceTests {
 			assertThat(registered).isEmpty();
 		}
 
+		@Test
+		void 다른_기기에서_먼저_가입한_계정이면_회원을_또_만들지_않고_이미_가입했다고_알린다() {
+			String otherDeviceKey =
+					((LoginResult.SignupRequired) authService.login("google", "google-2")).signupKey();
+			authService.signup(signupCommand(otherDeviceKey));
+
+			assertSignupRejected(signupKey, AuthErrorCode.ALREADY_SIGNED_UP);
+			assertThat(registered).hasSize(1);
+		}
+
 		private void assertSignupExpired(String key) {
+			assertSignupRejected(key, AuthErrorCode.SIGNUP_EXPIRED);
+		}
+
+		private void assertSignupRejected(String key, AuthErrorCode expected) {
 			assertThatExceptionOfType(BusinessException.class)
 					.isThrownBy(() -> authService.signup(signupCommand(key)))
-					.satisfies(e -> assertThat(e.getErrorCode()).isEqualTo(AuthErrorCode.SIGNUP_EXPIRED));
+					.satisfies(e -> assertThat(e.getErrorCode()).isEqualTo(expected));
 		}
 	}
 

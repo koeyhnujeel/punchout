@@ -10,4 +10,9 @@ public class BusinessException extends RuntimeException {
         super(errorCode.message());
         this.errorCode = errorCode;
     }
+
+    public BusinessException(ErrorCode errorCode, Throwable cause) {
+        super(errorCode.message(), cause);
+        this.errorCode = errorCode;
+    }
 }

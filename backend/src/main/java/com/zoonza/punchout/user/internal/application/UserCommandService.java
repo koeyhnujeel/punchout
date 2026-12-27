@@ -1,5 +1,6 @@
 package com.zoonza.punchout.user.internal.application;
 
+import com.zoonza.punchout.common.error.BusinessException;
 import com.zoonza.punchout.user.api.RegisterUserCommand;
 import com.zoonza.punchout.user.api.UserRegistrar;
 import com.zoonza.punchout.user.internal.domain.*;
@@ -22,14 +23,23 @@ public class UserCommandService implements UserRegistrar {
     @Override
     @Transactional
     public UUID register(RegisterUserCommand command) {
-        City city = City.fromNullable(command.city());
-        Industry industry = Industry.fromNullable(command.industry());
         Nickname nickname = generateUniqueNickname();
-        WorkSchedule workSchedule = WorkSchedule.weekdays(command.timeZone(), command.workStart(), command.workEnd());
-
-        User user = User.register(nickname, city, industry, workSchedule, clock.instant());
+        User user = createUser(command, nickname);
 
         return userRepository.save(user).getId();
+    }
+
+    private User createUser(RegisterUserCommand command, Nickname nickname) {
+        try {
+            City city = City.fromNullable(command.city());
+            Industry industry = Industry.fromNullable(command.industry());
+            WorkSchedule workSchedule = WorkSchedule.weekdays(
+                    command.timeZone(), command.workStart(), command.workEnd());
+
+            return User.register(nickname, city, industry, workSchedule, clock.instant());
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(UserErrorCode.INVALID_USER_INFO, e);
+        }
     }
 
     private Nickname generateUniqueNickname() {

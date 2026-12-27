@@ -47,6 +47,10 @@ public record WorkSchedule(
 		if (timeZone == null) {
 			throw new IllegalArgumentException("시간대는 비어 있을 수 없습니다");
 		}
+		// -05:00 같은 고정 시차는 서머타임을 따르지 않아 퇴근 시각이 1시간 틀어진다.
+		if (!ZoneId.getAvailableZoneIds().contains(timeZone.getId())) {
+			throw new IllegalArgumentException("지역 시간대가 아닙니다: " + timeZone);
+		}
 	}
 
 	private void validateWorkTime(LocalTime start, LocalTime end) {
