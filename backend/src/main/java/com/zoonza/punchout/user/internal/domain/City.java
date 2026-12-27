@@ -131,6 +131,6 @@ public enum City {
 			}
 		}
 
-		throw new IllegalArgumentException("Unknown city code: " + code);
+		throw new IllegalArgumentException("목록에 없는 도시입니다: " + code);
 	}
 }

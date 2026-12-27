@@ -1,11 +1,12 @@
 package com.zoonza.punchout.user.internal.domain;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 class NicknameTests {
 
@@ -16,11 +17,15 @@ class NicknameTests {
 	}
 
 	@ParameterizedTest
-	@NullSource
 	@ValueSource(strings = {"", "   "})
 	void 비어_있는_닉네임은_쓸_수_없다(String value) {
 		assertThatIllegalArgumentException().isThrownBy(() -> new Nickname(value))
 				.withMessageContaining("비어 있을 수 없습니다");
+	}
+
+	@Test
+	void 닉네임이_없으면_우리_버그로_본다() {
+		assertThatNullPointerException().isThrownBy(() -> new Nickname(null)).withMessageContaining("닉네임");
 	}
 
 	@ParameterizedTest

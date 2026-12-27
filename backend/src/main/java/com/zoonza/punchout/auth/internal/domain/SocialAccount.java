@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -32,10 +33,10 @@ public class SocialAccount {
 	private Instant createdAt;
 
 	private SocialAccount(UUID userId, AuthProvider provider, String sub, Instant createdAt) {
-		this.userId = userId;
-		this.provider = provider;
-		this.sub = sub;
-		this.createdAt = createdAt;
+		this.userId = Objects.requireNonNull(userId, "회원 ID는 필수입니다");
+		this.provider = Objects.requireNonNull(provider, "로그인 제공자는 필수입니다");
+		this.sub = Objects.requireNonNull(sub, "로그인 제공자의 회원 식별자는 필수입니다");
+		this.createdAt = Objects.requireNonNull(createdAt, "연결 시각은 필수입니다");
 	}
 
 	public static SocialAccount link(UUID userId, AuthProvider provider, String sub, Instant now) {

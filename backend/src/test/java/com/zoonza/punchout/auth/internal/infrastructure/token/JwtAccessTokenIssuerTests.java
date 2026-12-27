@@ -56,8 +56,8 @@ class JwtAccessTokenIssuerTests {
 
 	@ParameterizedTest
 	@NullSource
-	@ValueSource(strings = {"", "c2hvcnQta2V5"})
-	void 서명_키가_없거나_짧으면_앱이_켜지지_않는다(String secretKey) {
+	@ValueSource(strings = {"", "c2hvcnQta2V5", "Base64가 아닌 값"})
+	void 서명_키가_없거나_짧거나_Base64가_아니면_앱이_켜지지_않는다(String secretKey) {
 		assertThatIllegalStateException().isThrownBy(() -> jwtConfig.jwtDecoder(withSecretKey(secretKey)))
 				.withMessageContaining("auth.token.secret-key");
 	}

@@ -20,6 +20,6 @@ class AuthProviderTests {
 	@ValueSource(strings = {"github", "GOOGLE", ""})
 	void 지원하지_않는_로그인_제공자는_거절한다(String provider) {
 		assertThatIllegalArgumentException().isThrownBy(() -> AuthProvider.from(provider))
-				.withMessageContaining("Unsupported auth provider");
+				.withMessageContaining("지원하지 않는 로그인 제공자");
 	}
 }

@@ -39,10 +39,10 @@ public class UserProfile {
 	private Instant updatedAt;
 
 	private UserProfile(Nickname nickname, City city, Industry industry, WorkSchedule workSchedule) {
-		this.nickname = Objects.requireNonNull(nickname, "user nickname cannot be null");
+		this.nickname = Objects.requireNonNull(nickname, "닉네임은 필수입니다");
 		this.city = city;
 		this.industry = industry;
-		this.workSchedule = Objects.requireNonNull(workSchedule, "user workSchedule cannot be null");
+		this.workSchedule = Objects.requireNonNull(workSchedule, "근무 일정은 필수입니다");
 	}
 
 	public static UserProfile create(Nickname nickname, City city, Industry industry, WorkSchedule workSchedule) {

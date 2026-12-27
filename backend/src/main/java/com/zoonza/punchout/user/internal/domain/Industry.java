@@ -41,6 +41,6 @@ public enum Industry {
 			}
 		}
 
-		throw new IllegalArgumentException("Unknown industry code: " + code);
+		throw new IllegalArgumentException("목록에 없는 업계입니다: " + code);
 	}
 }

@@ -3,6 +3,7 @@ package com.zoonza.punchout.user.internal.domain;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 @Embeddable
@@ -14,13 +15,14 @@ public record Nickname(
 	private static final Pattern ALLOWED_CHARACTERS = Pattern.compile("[A-Za-z0-9_.]+");
 
 	public Nickname {
+		Objects.requireNonNull(value, "닉네임은 필수입니다");
 		validateNotBlank(value);
 		validateLength(value);
 		validateCharacters(value);
 	}
 
 	private static void validateNotBlank(String value) {
-		if (value == null || value.isBlank()) {
+		if (value.isBlank()) {
 			throw new IllegalArgumentException("닉네임은 비어 있을 수 없습니다");
 		}
 	}

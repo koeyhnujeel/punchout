@@ -41,9 +41,9 @@ public class User {
 			UserRole role,
 			UserProfile profile,
 			Instant createdAt) {
-		this.role = Objects.requireNonNull(role, "user role cannot be null") ;
-		this.profile = Objects.requireNonNull(profile, "user profile cannot be null");
-		this.createdAt = Objects.requireNonNull(createdAt, "user created at cannot be null");
+		this.role = Objects.requireNonNull(role, "역할은 필수입니다");
+		this.profile = Objects.requireNonNull(profile, "프로필은 필수입니다");
+		this.createdAt = Objects.requireNonNull(createdAt, "가입 시각은 필수입니다");
 	}
 
 	public static User register(

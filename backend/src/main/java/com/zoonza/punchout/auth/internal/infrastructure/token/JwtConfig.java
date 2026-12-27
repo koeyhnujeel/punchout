@@ -51,11 +51,19 @@ class JwtConfig {
             throw new IllegalStateException("auth.token.secret-key 설정이 필요합니다");
         }
 
-        byte[] key = Base64.getDecoder().decode(tokenProperties.secretKey());
+        byte[] key = decode(tokenProperties.secretKey());
         if (key.length < MIN_KEY_BYTES) {
-            throw new IllegalStateException("auth.token.secret-key는 Base64로 인코딩한 32바이트 이상이어야 합니다");
+            throw new IllegalStateException("auth.token.secret-key는 32바이트 이상이어야 합니다");
         }
 
         return new SecretKeySpec(key, "HmacSHA256");
+    }
+
+    private static byte[] decode(String secretKey) {
+        try {
+            return Base64.getDecoder().decode(secretKey);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("auth.token.secret-key는 Base64로 인코딩한 값이어야 합니다", e);
+        }
     }
 }

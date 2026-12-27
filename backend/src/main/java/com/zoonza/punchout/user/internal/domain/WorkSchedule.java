@@ -10,6 +10,7 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
 
 
@@ -33,6 +34,10 @@ public record WorkSchedule(
 	private static final Set<DayOfWeek> WEEKDAYS = EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY);
 
 	public WorkSchedule {
+		Objects.requireNonNull(timeZone, "시간대는 필수입니다");
+		Objects.requireNonNull(start, "출근 시각은 필수입니다");
+		Objects.requireNonNull(end, "퇴근 시각은 필수입니다");
+		Objects.requireNonNull(workdays, "근무 요일은 필수입니다");
 		validateTimeZone(timeZone);
 		validateWorkTime(start, end);
 		validateWorkdays(workdays);
@@ -44,9 +49,6 @@ public record WorkSchedule(
 	}
 
 	private void validateTimeZone(ZoneId timeZone) {
-		if (timeZone == null) {
-			throw new IllegalArgumentException("시간대는 비어 있을 수 없습니다");
-		}
 		// -05:00 같은 고정 시차는 서머타임을 따르지 않아 퇴근 시각이 1시간 틀어진다.
 		if (!ZoneId.getAvailableZoneIds().contains(timeZone.getId())) {
 			throw new IllegalArgumentException("지역 시간대가 아닙니다: " + timeZone);
@@ -54,16 +56,13 @@ public record WorkSchedule(
 	}
 
 	private void validateWorkTime(LocalTime start, LocalTime end) {
-		if (start == null || end == null) {
-			throw new IllegalArgumentException("출근 시각과 퇴근 시각은 비어 있을 수 없습니다");
-		}
 		if (start.equals(end)) {
 			throw new IllegalArgumentException("출근 시각과 퇴근 시각은 같을 수 없습니다");
 		}
 	}
 
 	private void validateWorkdays(Set<DayOfWeek> workdays) {
-		if (workdays == null || workdays.isEmpty()) {
+		if (workdays.isEmpty()) {
 			throw new IllegalArgumentException("근무 요일은 하루 이상이어야 합니다");
 		}
 	}

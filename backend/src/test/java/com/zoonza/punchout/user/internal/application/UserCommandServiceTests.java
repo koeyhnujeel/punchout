@@ -80,6 +80,12 @@ class UserCommandServiceTests {
 				arguments(new RegisterUserCommand(WORK_START, WORK_END, ZoneOffset.ofHours(-5), null, null), "-05:00"));
 	}
 
+	@Test
+	void 필수_값이_없는_채로_불리면_입력_오류가_아니라_우리_버그로_본다() {
+		assertThatNullPointerException().isThrownBy(() -> userCommandService.register(
+				new RegisterUserCommand(null, WORK_END, NEW_YORK, null, null)));
+	}
+
 	@Nested
 	@DisplayName("뽑은 닉네임이 이미 쓰이고 있으면")
 	class WhenNicknameIsTaken {

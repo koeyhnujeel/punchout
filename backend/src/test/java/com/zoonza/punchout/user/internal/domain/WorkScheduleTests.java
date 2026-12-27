@@ -13,6 +13,7 @@ import java.util.Set;
 import static com.zoonza.punchout.user.internal.fixture.WorkScheduleFixture.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 class WorkScheduleTests {
 
@@ -47,9 +48,15 @@ class WorkScheduleTests {
 	}
 
 	@Test
-	void 시간대가_없으면_만들_수_없다() {
-		assertThatIllegalArgumentException().isThrownBy(() -> new WorkSchedule(null, WORK_START, WORK_END, MONDAY))
+	void 필수_값이_하나라도_없으면_우리_버그로_본다() {
+		assertThatNullPointerException().isThrownBy(() -> new WorkSchedule(null, WORK_START, WORK_END, MONDAY))
 				.withMessageContaining("시간대");
+		assertThatNullPointerException().isThrownBy(() -> new WorkSchedule(NEW_YORK, null, WORK_END, MONDAY))
+				.withMessageContaining("출근 시각");
+		assertThatNullPointerException().isThrownBy(() -> new WorkSchedule(NEW_YORK, WORK_START, null, MONDAY))
+				.withMessageContaining("퇴근 시각");
+		assertThatNullPointerException().isThrownBy(() -> new WorkSchedule(NEW_YORK, WORK_START, WORK_END, null))
+				.withMessageContaining("근무 요일");
 	}
 
 	@ParameterizedTest
@@ -69,14 +76,6 @@ class WorkScheduleTests {
 	}
 
 	@Test
-	void 출근_시각이나_퇴근_시각이_없으면_만들_수_없다() {
-		assertThatIllegalArgumentException().isThrownBy(() -> new WorkSchedule(NEW_YORK, null, WORK_END, MONDAY))
-				.withMessageContaining("비어 있을 수 없습니다");
-		assertThatIllegalArgumentException().isThrownBy(() -> new WorkSchedule(NEW_YORK, WORK_START, null, MONDAY))
-				.withMessageContaining("비어 있을 수 없습니다");
-	}
-
-	@Test
 	void 출근_시각과_퇴근_시각이_같으면_만들_수_없다() {
 		assertThatIllegalArgumentException()
 				.isThrownBy(() -> new WorkSchedule(NEW_YORK, WORK_START, WORK_START, MONDAY))
@@ -85,8 +84,6 @@ class WorkScheduleTests {
 
 	@Test
 	void 근무_요일이_하루도_없으면_만들_수_없다() {
-		assertThatIllegalArgumentException().isThrownBy(() -> new WorkSchedule(NEW_YORK, WORK_START, WORK_END, null))
-				.withMessageContaining("근무 요일");
 		assertThatIllegalArgumentException()
 				.isThrownBy(() -> new WorkSchedule(NEW_YORK, WORK_START, WORK_END, Set.of()))
 				.withMessageContaining("근무 요일");

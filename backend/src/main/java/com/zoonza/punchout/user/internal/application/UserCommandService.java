@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 @Service
@@ -30,13 +31,18 @@ public class UserCommandService implements UserRegistrar {
     }
 
     private User createUser(RegisterUserCommand command, Nickname nickname) {
-        try {
-            City city = City.fromNullable(command.city());
-            Industry industry = Industry.fromNullable(command.industry());
-            WorkSchedule workSchedule = WorkSchedule.weekdays(
-                    command.timeZone(), command.workStart(), command.workEnd());
+        City city = convertInput(() -> City.fromNullable(command.city()));
+        Industry industry = convertInput(() -> Industry.fromNullable(command.industry()));
+        WorkSchedule workSchedule = convertInput(() -> WorkSchedule.weekdays(
+                command.timeZone(), command.workStart(), command.workEnd()));
 
-            return User.register(nickname, city, industry, workSchedule, clock.instant());
+        return User.register(nickname, city, industry, workSchedule, clock.instant());
+    }
+
+    /** 사용자가 입력한 값을 바꾸다 난 오류만 400으로 알린다. 그 밖의 오류는 우리 버그라서 500으로 둔다. */
+    private static <T> T convertInput(Supplier<T> conversion) {
+        try {
+            return conversion.get();
         } catch (IllegalArgumentException e) {
             throw new BusinessException(UserErrorCode.INVALID_USER_INFO, e);
         }

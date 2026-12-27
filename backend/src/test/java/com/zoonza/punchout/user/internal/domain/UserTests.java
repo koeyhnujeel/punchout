@@ -37,12 +37,12 @@ class UserTests {
 	void 닉네임과_근무_일정과_가입_시각_중_하나라도_없으면_가입할_수_없다() {
 		assertThatNullPointerException()
 				.isThrownBy(() -> User.register(null, null, null, weekdaySchedule(), REGISTERED_AT))
-				.withMessageContaining("nickname");
+				.withMessageContaining("닉네임");
 		assertThatNullPointerException()
 				.isThrownBy(() -> User.register(NICKNAME, null, null, null, REGISTERED_AT))
-				.withMessageContaining("workSchedule");
+				.withMessageContaining("근무 일정");
 		assertThatNullPointerException()
 				.isThrownBy(() -> User.register(NICKNAME, null, null, weekdaySchedule(), null))
-				.withMessageContaining("created at");
+				.withMessageContaining("가입 시각");
 	}
 }
