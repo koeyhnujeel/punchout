@@ -41,9 +41,14 @@ a {
 }
 
 button,
+input,
 select {
   font: inherit;
   color: inherit;
+}
+
+button,
+select {
   cursor: pointer;
 }
 
