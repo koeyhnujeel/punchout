@@ -1,11 +1,12 @@
 package com.zoonza.punchout.user.internal.fixture;
 
-import com.zoonza.punchout.user.internal.domain.*;
+import com.zoonza.punchout.user.internal.domain.User;
+import com.zoonza.punchout.user.internal.domain.WorkSchedule;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 
-import static com.zoonza.punchout.user.internal.fixture.WorkScheduleFixture.weekdaySchedule;
+import static com.zoonza.punchout.user.internal.fixture.WorkScheduleFixture.*;
 
 public final class UserFixture {
 
@@ -17,16 +18,18 @@ public final class UserFixture {
 
 	/** 뉴욕의 부동산 업계에서 평일에 일하는 회원 */
 	public static User member(String nickname) {
-		return member(nickname, weekdaySchedule());
+		return User.register(WORK_START, WORK_END, NEW_YORK, nickname, "new_york_ny", "real_estate", REGISTERED_AT);
 	}
 
+	/** 가입하면 늘 평일 근무로 시작하고 고치는 기능이 아직 없어서, 다른 근무 일정은 직접 넣는다. */
 	public static User member(String nickname, WorkSchedule workSchedule) {
-		return User.register(new Nickname(nickname), City.NEW_YORK_NY, Industry.REAL_ESTATE, workSchedule,
-				REGISTERED_AT);
+		User user = member(nickname);
+		ReflectionTestUtils.setField(user.getProfile(), "workSchedule", workSchedule);
+		return user;
 	}
 
 	public static User memberWithoutCityAndIndustry(String nickname) {
-		return User.register(new Nickname(nickname), null, null, weekdaySchedule(), REGISTERED_AT);
+		return User.register(WORK_START, WORK_END, NEW_YORK, nickname, null, null, REGISTERED_AT);
 	}
 
 	/** 탈퇴 기능이 아직 없어서, 프로필이 지워지고 탈퇴 시각만 남은 상태를 직접 만든다. */

@@ -9,6 +9,7 @@ public record SignupCommand(
         LocalTime workStart,
         LocalTime workEnd,
         ZoneId timeZone,
+        String nickname,
         String city,
         String industry) {
 }

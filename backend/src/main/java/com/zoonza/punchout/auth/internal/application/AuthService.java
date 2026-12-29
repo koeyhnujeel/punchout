@@ -29,10 +29,10 @@ public class AuthService implements AuthUseCase {
     private final SocialAccountRepository socialAccountRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PendingSignupRepository pendingSignupRepository;
-    private final UserRegistrar userRegistrar;
-    private final UserFinder userFinder;
     private final AccessTokenIssuer accessTokenIssuer;
     private final TokenProperties tokenProperties;
+    private final UserRegistrar userRegistrar;
+    private final UserFinder userFinder;
     private final Clock clock;
 
     @Override
@@ -130,6 +130,7 @@ public class AuthService implements AuthUseCase {
                 command.workStart(),
                 command.workEnd(),
                 command.timeZone(),
+                command.nickname(),
                 command.city(),
                 command.industry());
 

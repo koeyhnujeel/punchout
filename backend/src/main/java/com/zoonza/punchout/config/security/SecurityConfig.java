@@ -35,6 +35,7 @@ class SecurityConfig {
 						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 						.requestMatchers(HttpMethod.POST,
 								"/api/auth/signup", "/api/auth/refresh", "/api/auth/logout").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/users/nicknames/suggestion").permitAll()
 						.anyRequest().authenticated()
 				)
 				.oauth2Login(oauth2 -> oauth2

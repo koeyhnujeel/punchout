@@ -34,7 +34,7 @@ class UserRegistrarIntegrationTests {
 	@Test
 	void 가입한_회원을_돌려받은_ID로_데이터베이스에서_다시_찾을_수_있다() {
 		UserRegistrar userRegistrar = new UserCommandService(
-				new JpaUserRepository(jpaRepository), Clock.fixed(NOW, ZoneOffset.UTC));
+				Clock.fixed(NOW, ZoneOffset.UTC), new JpaUserRepository(jpaRepository));
 
 		UUID userId = userRegistrar.register(registerCommand("new_york_ny", "real_estate"));
 		entityManager.flush();
@@ -42,7 +42,7 @@ class UserRegistrarIntegrationTests {
 
 		User found = entityManager.find(User.class, userId);
 		assertThat(found.getCreatedAt()).isEqualTo(NOW);
-		assertThat(found.getProfile().getNickname()).isNotNull();
+		assertThat(found.getProfile().getNickname().value()).isEqualTo("jake.exe");
 		assertThat(found.getProfile().getCity()).isEqualTo(City.NEW_YORK_NY);
 		assertThat(found.getProfile().getIndustry()).isEqualTo(Industry.REAL_ESTATE);
 		assertThat(found.getProfile().getWorkSchedule()).isEqualTo(weekdaySchedule());
