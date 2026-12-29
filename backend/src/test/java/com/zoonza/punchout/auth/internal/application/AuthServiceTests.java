@@ -55,7 +55,7 @@ class AuthServiceTests {
 	private final AccessTokenIssuer stubAccessTokenIssuer = (userId, role) -> role + "-token-of-" + userId;
 	private final AuthService authService = new AuthService(
 			socialAccountRepository, refreshTokenRepository, pendingSignupRepository,
-			spyUserRegistrar, stubUserFinder, stubAccessTokenIssuer, tokenProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
+			stubAccessTokenIssuer, tokenProperties(), spyUserRegistrar, stubUserFinder, Clock.fixed(NOW, ZoneOffset.UTC));
 
 	@BeforeEach
 	void 구글_계정_하나를_회원과_연결해_둔다() {
@@ -148,7 +148,8 @@ class AuthServiceTests {
 			authService.signup(command);
 
 			assertThat(registered).containsExactly(new RegisterUserCommand(
-					command.workStart(), command.workEnd(), command.timeZone(), command.city(), command.industry()));
+					command.workStart(), command.workEnd(), command.timeZone(),
+					command.nickname(), command.city(), command.industry()));
 			assertThat(socialAccountRepository.findByProviderAndSub(AuthProvider.GOOGLE, "google-2"))
 					.hasValueSatisfying(account -> {
 						assertThat(account.getUserId()).isEqualTo(NEW_USER_ID);
@@ -174,7 +175,7 @@ class AuthServiceTests {
 			};
 			AuthService failingService = new AuthService(
 					socialAccountRepository, refreshTokenRepository, pendingSignupRepository,
-					failingStub, stubUserFinder, stubAccessTokenIssuer, tokenProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
+					stubAccessTokenIssuer, tokenProperties(), failingStub, stubUserFinder, Clock.fixed(NOW, ZoneOffset.UTC));
 
 			assertThatIllegalArgumentException()
 					.isThrownBy(() -> failingService.signup(signupCommand(signupKey)));

@@ -1,9 +1,9 @@
-package com.zoonza.punchout.user.internal.domain;
+package com.zoonza.punchout.user.internal.application;
 
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class NicknameGenerator {
+public class RandomNicknameGenerator {
     private static final List<String> ACTIONS = List.of(
             "Dreaming", "Napping", "Snoozing", "Yawning", "Sleeping", "Lounging", "Chilling", "Relaxing",
             "Stretching", "Doodling", "Dancing", "Singing", "Humming", "Whistling", "Giggling", "Laughing",
@@ -19,13 +19,13 @@ public class NicknameGenerator {
             "Dolphin", "Whale", "Octopus", "Turtle", "Flamingo", "Owl", "Duck", "Puffin"
     );
 
-    public static Nickname generateNickname() {
+    public static String generateNickname() {
         ThreadLocalRandom random = ThreadLocalRandom.current();
 
         String action = ACTIONS.get(random.nextInt(ACTIONS.size()));
         String animal = ANIMALS.get(random.nextInt(ANIMALS.size()));
         int number = random.nextInt(10_000);
 
-        return new Nickname("%s%s%04d".formatted(action, animal, number));
+        return "%s%s%04d".formatted(action, animal, number);
     }
 }

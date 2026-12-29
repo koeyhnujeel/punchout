@@ -10,7 +10,8 @@ import lombok.experimental.Accessors;
 @Accessors(fluent = true)
 @RequiredArgsConstructor
 public enum UserErrorCode implements ErrorCode {
-    INVALID_USER_INFO(ErrorType.INVALID_INPUT, "회원 정보가 올바르지 않습니다");
+    DUPLICATE_NICKNAME(ErrorType.CONFLICT, "이미 사용 중인 닉네임입니다"),
+    ;
 
     private final ErrorType type;
     private final String message;

@@ -8,6 +8,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -47,12 +49,15 @@ public class User {
 	}
 
 	public static User register(
-			Nickname nickname,
-			City city,
-			Industry industry,
-			WorkSchedule workSchedule,
+			LocalTime workStart,
+			LocalTime workEnd,
+			ZoneId timeZone,
+			String nickname,
+			String city,
+			String industry,
 			Instant now) {
-		UserProfile profile = UserProfile.create(nickname, city, industry, workSchedule);
+		UserProfile profile = UserProfile.create(nickname, city, industry, workStart, workEnd, timeZone);
+
     	return new User(UserRole.MEMBER, profile, now);
 	}
 }

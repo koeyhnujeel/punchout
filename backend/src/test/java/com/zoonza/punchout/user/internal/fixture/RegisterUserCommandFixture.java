@@ -9,12 +9,12 @@ public final class RegisterUserCommandFixture {
 	private RegisterUserCommandFixture() {
 	}
 
-	/** 뉴욕의 부동산 업계에서 9시부터 5시 반까지 일하는 사람의 가입 요청 */
-	public static RegisterUserCommand registerCommand() {
-		return registerCommand("new_york_ny", "real_estate");
+	/** 뉴욕에서 9시부터 5시 반까지 일하고 닉네임을 jake.exe로 정한 사람의 가입 요청 */
+	public static RegisterUserCommand registerCommand(String city, String industry) {
+		return new RegisterUserCommand(WORK_START, WORK_END, NEW_YORK, "jake.exe", city, industry);
 	}
 
-	public static RegisterUserCommand registerCommand(String city, String industry) {
-		return new RegisterUserCommand(WORK_START, WORK_END, NEW_YORK, city, industry);
+	public static RegisterUserCommand registerCommandWithNickname(String nickname) {
+		return new RegisterUserCommand(WORK_START, WORK_END, NEW_YORK, nickname, "new_york_ny", "real_estate");
 	}
 }

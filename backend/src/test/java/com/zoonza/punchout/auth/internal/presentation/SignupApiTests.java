@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.util.UUID;
 
 import static com.zoonza.punchout.auth.internal.fixture.SignupCommandFixture.signupCommand;
+import static com.zoonza.punchout.auth.internal.fixture.SignupCommandFixture.uniqueNickname;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -25,9 +26,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ApiTest
 class SignupApiTests {
 
-	private static final String REQUEST_BODY = """
+	private static final String BODY_FORMAT = """
 			{"workStart": "09:00", "workEnd": "17:30", "timeZone": "America/New_York",
-			 "city": "new_york_ny", "industry": "finance"}
+			 "nickname": "%s", "city": "new_york_ny", "industry": "finance"}
 			""";
 
 	@Autowired
@@ -40,10 +41,12 @@ class SignupApiTests {
 	JdbcTemplate jdbcTemplate;
 
 	private final String sub = UUID.randomUUID().toString();
+	private final String nickname = uniqueNickname();
+	private final String requestBody = BODY_FORMAT.formatted(nickname);
 
 	@Test
 	void 가입하면_리프레시_토큰_쿠키를_받고_다음부터는_바로_로그인된다() throws Exception {
-		mockMvc.perform(signup(REQUEST_BODY).cookie(signupKeyCookie()))
+		mockMvc.perform(signup(requestBody).cookie(signupKeyCookie()))
 				.andExpect(status().isOk())
 				.andExpect(cookie().exists("refresh_token"))
 				.andExpect(cookie().maxAge("signup_key", 0));
@@ -53,49 +56,55 @@ class SignupApiTests {
 
 	@Test
 	void 가입_화면에서_입력한_값이_뒤바뀌지_않고_그대로_저장된다() throws Exception {
-		mockMvc.perform(signup(REQUEST_BODY).cookie(signupKeyCookie())).andExpect(status().isOk());
+		mockMvc.perform(signup(requestBody).cookie(signupKeyCookie())).andExpect(status().isOk());
 
 		assertThat(jdbcTemplate.queryForObject("""
-				SELECT CONCAT_WS('|', p.work_start, p.work_end, p.time_zone, p.city, p.industry)
+				SELECT CONCAT_WS('|', p.work_start, p.work_end, p.time_zone, p.nickname, p.city, p.industry)
 				FROM social_accounts s
 				JOIN users u ON u.id = s.user_id
 				JOIN user_profiles p ON p.id = u.profile_id
 				WHERE s.sub = ?
-				""", String.class, sub)).isEqualTo("09:00:00|17:30:00|America/New_York|new_york_ny|finance");
+				""", String.class, sub)).isEqualTo("09:00:00|17:30:00|America/New_York|" + nickname + "|new_york_ny|finance");
 	}
 
 	@Test
 	void 가입_키_쿠키가_없으면_다시_로그인하도록_401과_오류_코드로_답한다() throws Exception {
-		mockMvc.perform(signup(REQUEST_BODY))
+		mockMvc.perform(signup(requestBody))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("SIGNUP_EXPIRED"))
 				.andExpect(cookie().doesNotExist("refresh_token"));
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"workStart", "workEnd", "timeZone"})
+	@ValueSource(strings = {"workStart", "workEnd", "timeZone", "nickname"})
 	void 필수_항목이_하나라도_빠지면_400으로_거절한다(String missingField) throws Exception {
-		String body = REQUEST_BODY.replace("\"" + missingField + "\"", "\"ignored\"");
+		String body = requestBody.replace("\"" + missingField + "\"", "\"ignored\"");
 
 		mockMvc.perform(signup(body).cookie(signupKeyCookie())).andExpect(status().isBadRequest());
 	}
 
 	@ParameterizedTest
 	@CsvSource({"new_york_ny, atlantis", "finance, piracy", "17:30, 09:00", "America/New_York, -05:00"})
-	void 입력한_값이_잘못됐으면_400과_오류_코드로_거절한다(String valid, String invalid) throws Exception {
-		mockMvc.perform(signup(REQUEST_BODY.replace(valid, invalid)).cookie(signupKeyCookie()))
-				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.code").value("INVALID_USER_INFO"))
-				.andExpect(cookie().doesNotExist("refresh_token"));
+	void 입력한_값이_잘못됐으면_가입할_수_없다(String valid, String invalid) {
+		assertThatThrownBy(() -> mockMvc.perform(
+				signup(requestBody.replace(valid, invalid)).cookie(signupKeyCookie())))
+				.hasRootCauseInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	void 닉네임이_규칙에_맞지_않으면_가입할_수_없다() {
+		assertThatThrownBy(() -> mockMvc.perform(
+				signup(BODY_FORMAT.formatted("has space")).cookie(signupKeyCookie())))
+				.hasRootCauseInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test
 	void 다른_기기에서_먼저_가입한_계정이면_409와_오류_코드로_답한다() throws Exception {
 		Cookie otherDeviceCookie = signupKeyCookie();
 		Cookie thisDeviceCookie = signupKeyCookie();
-		mockMvc.perform(signup(REQUEST_BODY).cookie(otherDeviceCookie)).andExpect(status().isOk());
+		mockMvc.perform(signup(requestBody).cookie(otherDeviceCookie)).andExpect(status().isOk());
 
-		mockMvc.perform(signup(REQUEST_BODY).cookie(thisDeviceCookie))
+		mockMvc.perform(signup(requestBody).cookie(thisDeviceCookie))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("ALREADY_SIGNED_UP"))
 				.andExpect(cookie().doesNotExist("refresh_token"));

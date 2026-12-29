@@ -8,6 +8,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -45,7 +47,17 @@ public class UserProfile {
 		this.workSchedule = Objects.requireNonNull(workSchedule, "user workSchedule cannot be null");
 	}
 
-	public static UserProfile create(Nickname nickname, City city, Industry industry, WorkSchedule workSchedule) {
-		return new UserProfile(nickname, city, industry, workSchedule);
+	public static UserProfile create(
+			String nickname,
+			String city,
+			String industry,
+			LocalTime workStart,
+			LocalTime workEnd,
+			ZoneId timeZone) {
+		return new UserProfile(
+				new Nickname(nickname),
+				City.fromNullable(city),
+				Industry.fromNullable(industry),
+				WorkSchedule.weekdays(timeZone, workStart, workEnd));
 	}
 }

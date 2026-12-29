@@ -7,6 +7,7 @@ public record RegisterUserCommand(
         LocalTime workStart,
         LocalTime workEnd,
         ZoneId timeZone,
+        String nickname,
         String city,
         String industry) {
 }
