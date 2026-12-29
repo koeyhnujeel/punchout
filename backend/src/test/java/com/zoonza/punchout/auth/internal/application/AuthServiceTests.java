@@ -268,8 +268,8 @@ class AuthServiceTests {
 				throw new IllegalStateException("DB에 연결할 수 없습니다");
 			};
 			AuthService failingService = new AuthService(
-					socialAccountRepository, refreshTokenRepository, pendingSignupRepository, spyUserRegistrar,
-					failingStub, stubAccessTokenIssuer, tokenProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
+					socialAccountRepository, refreshTokenRepository, pendingSignupRepository,
+					stubAccessTokenIssuer, tokenProperties(), spyUserRegistrar, failingStub, Clock.fixed(NOW, ZoneOffset.UTC));
 
 			assertThatIllegalStateException().isThrownBy(() -> failingService.refresh(refreshToken));
 
