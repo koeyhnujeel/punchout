@@ -3,6 +3,7 @@ import { signup, type SignupForm } from './signup.ts'
 import { timeZoneOptions } from './signupOptions.ts'
 
 const form: SignupForm = {
+  nickname: 'jake.exe',
   shift: { start: 9 * 60, end: 17 * 60 + 30 },
   timeZone: 'America/New_York',
   industry: 'finance',
@@ -23,6 +24,7 @@ describe('가입 요청', () => {
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/auth/signup')
     expect(JSON.parse(init.body as string)).toEqual({
+      nickname: 'jake.exe',
       workStart: '09:00',
       workEnd: '17:30',
       timeZone: 'America/New_York',
@@ -34,11 +36,20 @@ describe('가입 요청', () => {
   it.each([
     [200, 'completed'],
     [401, 'expired'],
-    [409, 'alreadySignedUp'],
     [400, 'failed'],
     [500, 'failed'],
   ])('응답이 %i이면 %s로 본다', async (status, expected) => {
     vi.stubGlobal('fetch', async () => new Response(null, { status }))
+
+    expect(await signup(form)).toBe(expected)
+  })
+
+  it.each([
+    ['ALREADY_SIGNED_UP', 'alreadySignedUp'],
+    ['DUPLICATE_NICKNAME', 'nicknameTaken'],
+    ['SOMETHING_NEW', 'failed'],
+  ])('409이고 오류 코드가 %s이면 %s로 본다', async (code, expected) => {
+    vi.stubGlobal('fetch', async () => Response.json({ code }, { status: 409 }))
 
     expect(await signup(form)).toBe(expected)
   })

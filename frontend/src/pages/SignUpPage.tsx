@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import TimeSelect from '../components/TimeSelect.tsx'
+import { NICKNAME_PATTERN, suggestNickname } from '../nickname.ts'
 import { useSession } from '../session.ts'
 import { loadShift, saveShift } from '../shift.ts'
 import { signup, type SignupResult } from '../signup.ts'
@@ -9,11 +10,19 @@ import styles from './SignUpPage.module.css'
 
 const PREFER_NOT_TO_SAY = 'prefer_not_to_say'
 
+const NICKNAME_RULE = 'Use 3 to 24 letters, numbers, underscores, or periods.'
+
+/** 앞뒤 공백은 보낼 때 지우므로 오류로 보지 않는다. */
+const NICKNAME_INPUT_PATTERN = `\\s*${NICKNAME_PATTERN}\\s*`
+
 const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export default function SignUpPage() {
   const navigate = useNavigate()
   const { reloadSession } = useSession()
+  const nicknameInput = useRef<HTMLInputElement>(null)
+  const [nickname, setNickname] = useState('')
+  const [suggestion, setSuggestion] = useState<Suggestion>({ status: 'loading' })
   const [shift, setShift] = useState(loadShift)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<Exclude<SignupResult, 'completed'> | null>(null)
@@ -22,13 +31,43 @@ export default function SignUpPage() {
     document.title = 'Sign up · Punchout'
   }, [])
 
+  useEffect(() => {
+    let ignore = false
+    void suggestNickname().then((suggested) => {
+      if (ignore) return
+      setSuggestion(toSuggestion(suggested))
+      // 기다리는 동안 직접 입력했으면 덮어쓰지 않는다.
+      if (suggested) setNickname((current) => current || suggested)
+    })
+    return () => {
+      ignore = true
+    }
+  }, [])
+
+  const nicknameTaken = error === 'nicknameTaken'
+
+  const changeNickname = (next: string) => {
+    setNickname(next)
+    if (nicknameTaken) setError(null)
+  }
+
+  const shuffleNickname = async () => {
+    setSuggestion({ status: 'loading' })
+    const suggested = await suggestNickname()
+    setSuggestion(toSuggestion(suggested))
+    if (suggested) changeNickname(suggested)
+  }
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
+    const trimmedNickname = nickname.trim()
+    setNickname(trimmedNickname)
     setSubmitting(true)
     setError(null)
 
     const result = await signup({
+      nickname: trimmedNickname,
       shift,
       timeZone: String(data.get('timeZone')),
       industry: answerOf(data, 'industry'),
@@ -44,13 +83,59 @@ export default function SignUpPage() {
     }
     setError(result)
     setSubmitting(false)
+    if (result === 'nicknameTaken') nicknameInput.current?.focus()
   }
 
   return (
     <main className={styles.main}>
       <form className={styles.card} onSubmit={submit}>
         <h1 className={styles.heading}>One last form before freedom</h1>
-        <p className={styles.description}>Check your shift and you're in.</p>
+        <p className={styles.description}>Pick a name, check your shift, and you're in.</p>
+
+        <div className={styles.field}>
+          <label htmlFor="nickname">Nickname</label>
+          <div className={styles.nickname}>
+            <input
+              ref={nicknameInput}
+              id="nickname"
+              value={nickname}
+              onChange={(event) => changeNickname(event.target.value)}
+              required
+              pattern={NICKNAME_INPUT_PATTERN}
+              title={NICKNAME_RULE}
+              readOnly={submitting}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-invalid={nicknameTaken}
+              aria-describedby={nicknameTaken ? 'nickname-error nickname-hint' : 'nickname-hint'}
+            />
+            <button
+              type="button"
+              aria-label="Shuffle nickname"
+              disabled={submitting || suggestion.status === 'loading'}
+              onClick={shuffleNickname}
+            >
+              Shuffle
+            </button>
+          </div>
+          {nicknameTaken && (
+            <p role="alert" id="nickname-error" className={styles.fieldError}>
+              That nickname is taken. Try another one.
+            </p>
+          )}
+          {suggestion.status === 'failed' && (
+            <p role="alert" className={styles.fieldError}>
+              We couldn't suggest a nickname. Type your own.
+            </p>
+          )}
+          <span role="status" className={styles.visuallyHidden}>
+            {suggestion.status === 'ready' && suggestion.nickname === nickname && nickname}
+          </span>
+          <span id="nickname-hint" className={styles.hint}>
+            Everyone can see this. {NICKNAME_RULE}
+          </span>
+        </div>
 
         <div className={styles.times}>
           <label className={styles.field}>
@@ -91,7 +176,7 @@ export default function SignUpPage() {
           options={CITIES}
         />
 
-        {error && (
+        {error && !nicknameTaken && (
           <p role="alert" className={styles.error}>
             <SignupError error={error} />
           </p>
@@ -103,6 +188,15 @@ export default function SignUpPage() {
       </form>
     </main>
   )
+}
+
+type Suggestion =
+  | { status: 'loading' }
+  | { status: 'ready'; nickname: string }
+  | { status: 'failed' }
+
+function toSuggestion(nickname: string | null): Suggestion {
+  return nickname ? { status: 'ready', nickname } : { status: 'failed' }
 }
 
 function SignupError({ error }: { error: Exclude<SignupResult, 'completed'> }) {
@@ -119,7 +213,7 @@ function SignupError({ error }: { error: Exclude<SignupResult, 'completed'> }) {
           You're already signed up. <Link to="/signin">Sign in</Link>
         </>
       )
-    case 'failed':
+    default:
       return 'Something went wrong. Please try again.'
   }
 }
