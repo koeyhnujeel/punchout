@@ -86,20 +86,55 @@ class SignupApiTests {
 	}
 
 	@ParameterizedTest
-	@CsvSource({"new_york_ny, atlantis", "finance, piracy", "17:30, 09:00", "America/New_York, -05:00"})
-	void 입력한_값이_잘못됐으면_500과_오류_코드로_거절한다(String valid, String invalid) throws Exception {
+	@CsvSource({"17:30, 09:00", "America/New_York, -05:00", "America/New_York, Mars/Base"})
+	void 입력한_값이_규칙에_맞지_않으면_400으로_거절한다(String valid, String invalid) throws Exception {
+		mockMvc.perform(signup(requestBody.replace(valid, invalid)).cookie(signupKeyCookie()))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+				.andExpect(cookie().doesNotExist("refresh_token"));
+	}
+
+	/** 화면에서는 목록에서만 고를 수 있어, 없는 값이 오면 양쪽 목록이 어긋난 서버 오류로 본다. */
+	@ParameterizedTest
+	@CsvSource({"new_york_ny, atlantis", "finance, piracy"})
+	void 목록에_없는_도시나_업계면_500으로_거절한다(String valid, String invalid) throws Exception {
 		mockMvc.perform(signup(requestBody.replace(valid, invalid)).cookie(signupKeyCookie()))
 				.andExpect(status().isInternalServerError())
 				.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"))
 				.andExpect(cookie().doesNotExist("refresh_token"));
 	}
 
-	@Test
-	void 닉네임이_규칙에_맞지_않으면_500과_오류_코드로_거절한다() throws Exception {
-		mockMvc.perform(signup(BODY_FORMAT.formatted("has space")).cookie(signupKeyCookie()))
-				.andExpect(status().isInternalServerError())
-				.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"))
+	@ParameterizedTest
+	@ValueSource(strings = {"", "ab", "abcdefghijklmnopqrstuvwxy", "has space", "jake-exe", "닉네임입니다"})
+	void 닉네임이_규칙에_맞지_않으면_400으로_거절한다(String invalid) throws Exception {
+		mockMvc.perform(signup(BODY_FORMAT.formatted(invalid)).cookie(signupKeyCookie()))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
 				.andExpect(cookie().doesNotExist("refresh_token"));
+	}
+
+	@Test
+	void 요청_검사에_실패하면_화면에_보여줄_수_있게_틀린_항목과_이유를_알려준다() throws Exception {
+		mockMvc.perform(signup(BODY_FORMAT.formatted("ab")).cookie(signupKeyCookie()))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.length()").value(1))
+				.andExpect(jsonPath("$.errors[0].field").value("nickname"))
+				.andExpect(jsonPath("$.errors[0].message").value("닉네임은 3~24자여야 합니다"));
+	}
+
+	/** 요청 검사를 통과한 값이 도메인에서 막히면 500이 되므로, 두 규칙이 어긋나면 이 테스트가 실패한다. */
+	@ParameterizedTest
+	@ValueSource(strings = {"abc", "...", "___", "Jake_42.exe", "abcdefghijklmnopqrstuvwx"})
+	void 요청에서_허용한_닉네임은_도메인에서도_받아_가입된다(String nickname) throws Exception {
+		mockMvc.perform(signup(BODY_FORMAT.formatted(nickname)).cookie(signupKeyCookie()))
+				.andExpect(status().isOk());
+	}
+
+	@ParameterizedTest
+	@CsvSource({"17:30, 09:01", "17:30, 06:00", "America/New_York, America/Phoenix", "America/New_York, UTC"})
+	void 요청에서_허용한_근무_시각과_시간대는_도메인에서도_받아_가입된다(String original, String allowed) throws Exception {
+		mockMvc.perform(signup(requestBody.replace(original, allowed)).cookie(signupKeyCookie()))
+				.andExpect(status().isOk());
 	}
 
 	@Test
