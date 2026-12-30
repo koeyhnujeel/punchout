@@ -11,12 +11,14 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-/** 모든 API 오류를 code가 있는 ProblemDetail로 바꾼다. 우리가 정한 오류가 아니면 상태 코드의 이름이 code가 된다. */
+import java.util.List;
+
 @Slf4j
 @RestControllerAdvice
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -25,12 +27,18 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleBusinessException(BusinessException exception) {
         ErrorCode errorCode = exception.getErrorCode();
 
-        // 원인이 있으면 응답의 code만으로는 무엇이 틀렸는지 알 수 없다.
         if (exception.getCause() != null) {
             log.warn("요청을 거절했습니다. code={}", errorCode.name(), exception);
         }
 
         return problem(toStatus(errorCode.type()), errorCode.name(), errorCode.message());
+    }
+
+    @ExceptionHandler(Exception.class)
+    ProblemDetail handleUnexpectedException(Exception exception) {
+        log.error("처리하지 못한 오류가 발생했습니다", exception);
+
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다");
     }
 
     @ExceptionHandler(AuthenticationException.class)
@@ -43,17 +51,27 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.FORBIDDEN, "권한이 없습니다");
     }
 
-    @ExceptionHandler(Exception.class)
-    ProblemDetail handleUnexpectedException(Exception exception) {
-        log.error("처리하지 못한 오류가 발생했습니다", exception);
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException exception,
+            HttpHeaders headers,
+            HttpStatusCode statusCode,
+            WebRequest request) {
+        List<InvalidField> errors = exception.getBindingResult().getFieldErrors().stream()
+                .map(error -> new InvalidField(error.getField(), error.getDefaultMessage()))
+                .toList();
 
-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다");
+        exception.getBody().setProperty("errors", errors);
+
+        return super.handleMethodArgumentNotValid(exception, headers, statusCode, request);
     }
 
-    /** 잘못된 JSON이나 빠진 항목처럼 Spring이 컨트롤러보다 먼저 거절한 요청이 이곳을 거친다. */
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(
-            Exception exception, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+            Exception exception,
+            Object body, HttpHeaders headers,
+            HttpStatusCode statusCode,
+            WebRequest request) {
         if (statusCode.is5xxServerError()) {
             log.error("처리하지 못한 오류가 발생했습니다", exception);
         } else {
@@ -65,7 +83,10 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @Override
     protected ResponseEntity<Object> createResponseEntity(
-            Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+            Object body,
+            HttpHeaders headers,
+            HttpStatusCode statusCode,
+            WebRequest request) {
         if (body instanceof ProblemDetail problem) {
             problem.setProperty("code", HttpStatus.valueOf(statusCode.value()).name());
         }
@@ -91,5 +112,8 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case CONFLICT -> HttpStatus.CONFLICT;
         };
+    }
+
+    private record InvalidField(String field, String message) {
     }
 }
