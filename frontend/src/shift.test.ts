@@ -88,12 +88,14 @@ describe('야간 근무의 남은 시간 (임시 규칙)', () => {
 })
 
 describe('출퇴근 시각 저장', () => {
+  const STORAGE_KEY = 'punchout.shift'
+
   const stubStorage = (initial: string | null) => {
-    let saved = initial
+    const saved = new Map([[STORAGE_KEY, initial]])
     vi.stubGlobal('localStorage', {
-      getItem: () => saved,
-      setItem: (_key: string, value: string) => {
-        saved = value
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        saved.set(key, value)
       },
     })
   }
@@ -109,6 +111,13 @@ describe('출퇴근 시각 저장', () => {
     saveShift(shift)
 
     expect(loadShift()).toEqual(shift)
+  })
+
+  // 키 이름이나 형식이 바뀌면 사용자가 저장해 둔 값을 잃는다.
+  it('예전에 저장해 둔 시각을 계속 불러온다', () => {
+    stubStorage('{"start":600,"end":1110}')
+
+    expect(loadSavedShift()).toEqual({ start: time(10), end: time(18, 30) })
   })
 
   it.each([

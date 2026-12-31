@@ -23,6 +23,8 @@ describe('가입 요청', () => {
 
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/auth/signup')
+    expect(init.method).toBe('POST')
+    expect(new Headers(init.headers).get('Content-Type')).toBe('application/json')
     expect(JSON.parse(init.body as string)).toEqual({
       nickname: 'jake.exe',
       workStart: '09:00',

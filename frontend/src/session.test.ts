@@ -12,27 +12,27 @@ const memberResponse = () =>
     },
   })
 
-/** Fake: 브라우저처럼 앞선 작업이 끝나야 다음 작업을 시작한다. */
+/** Fake: 브라우저처럼 이름이 같은 앞선 작업이 끝나야 다음 작업을 시작한다. */
 const fakeLocks = () => {
-  let last: Promise<unknown> = Promise.resolve()
+  const lastByName = new Map<string, Promise<unknown>>()
   return {
-    request: (_name: string, task: () => Promise<unknown>) => {
-      const result = last.then(task)
-      last = result
+    request: (name: string, task: () => Promise<unknown>) => {
+      const result = (lastByName.get(name) ?? Promise.resolve()).then(task)
+      lastByName.set(name, result)
       return result
     },
   }
 }
 
+beforeEach(() => {
+  vi.stubGlobal('navigator', { locks: fakeLocks() })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 describe('로그인 상태 확인', () => {
-  beforeEach(() => {
-    vi.stubGlobal('navigator', { locks: fakeLocks() })
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
   it('재발급에 성공하면 회원으로 보고 토큰과 회원 정보를 알려준다', async () => {
     const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => memberResponse())
     vi.stubGlobal('fetch', fetchMock)
@@ -45,7 +45,7 @@ describe('로그인 상태 확인', () => {
     })
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/auth/refresh',
-      expect.objectContaining({ method: 'POST' }),
+      expect.objectContaining({ method: 'POST', signal: expect.any(AbortSignal) }),
     )
   })
 
@@ -90,14 +90,6 @@ describe('로그인 상태 확인', () => {
 })
 
 describe('로그아웃', () => {
-  beforeEach(() => {
-    vi.stubGlobal('navigator', { locks: fakeLocks() })
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
   it.each([
     [204, true],
     [500, false],
@@ -108,7 +100,7 @@ describe('로그아웃', () => {
     expect(await logout()).toBe(expected)
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/auth/logout',
-      expect.objectContaining({ method: 'POST' }),
+      expect.objectContaining({ method: 'POST', signal: expect.any(AbortSignal) }),
     )
   })
 
