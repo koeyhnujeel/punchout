@@ -24,7 +24,7 @@ class SecurityConfig {
 			AuthenticationSuccessHandler successHandler,
 			AuthenticationFailureHandler failureHandler,
 			AuthorizationRequestRepository<OAuth2AuthorizationRequest> authorizationRequestRepository,
-			ProblemDetailSecurityHandler securityHandler) throws Exception {
+			SecurityExceptionHandler securityExceptionHandler) throws Exception {
 		return http
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.csrf(AbstractHttpConfigurer::disable)
@@ -45,12 +45,12 @@ class SecurityConfig {
 				)
 				.oauth2ResourceServer(oauth2 -> oauth2
 						.jwt(Customizer.withDefaults())
-						.authenticationEntryPoint(securityHandler)
-						.accessDeniedHandler(securityHandler)
+						.authenticationEntryPoint(securityExceptionHandler)
+						.accessDeniedHandler(securityExceptionHandler)
 				)
 				.exceptionHandling(exceptions -> exceptions
-						.authenticationEntryPoint(securityHandler)
-						.accessDeniedHandler(securityHandler)
+						.authenticationEntryPoint(securityExceptionHandler)
+						.accessDeniedHandler(securityExceptionHandler)
 				)
 				.build();
 	}

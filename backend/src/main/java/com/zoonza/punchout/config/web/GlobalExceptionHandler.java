@@ -4,13 +4,7 @@ import com.zoonza.punchout.common.error.BusinessException;
 import com.zoonza.punchout.common.error.ErrorCode;
 import com.zoonza.punchout.common.error.ErrorType;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.AuthenticationException;
+import org.springframework.http.*;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -39,16 +33,6 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.error("처리하지 못한 오류가 발생했습니다", exception);
 
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다");
-    }
-
-    @ExceptionHandler(AuthenticationException.class)
-    ProblemDetail handleAuthenticationException() {
-        return problem(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다");
-    }
-
-    @ExceptionHandler(AccessDeniedException.class)
-    ProblemDetail handleAccessDeniedException() {
-        return problem(HttpStatus.FORBIDDEN, "권한이 없습니다");
     }
 
     @Override

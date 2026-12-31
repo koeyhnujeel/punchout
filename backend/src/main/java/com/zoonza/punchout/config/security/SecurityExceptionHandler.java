@@ -3,7 +3,9 @@ package com.zoonza.punchout.config.security;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
@@ -11,20 +13,20 @@ import org.springframework.security.oauth2.server.resource.web.access.BearerToke
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
-import org.springframework.web.servlet.HandlerExceptionResolver;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 
-/** 컨트롤러에 닿기 전에 막힌 요청도 GlobalExceptionHandler로 보내 다른 오류와 같은 모양으로 답하게 한다. */
 @Component
-class ProblemDetailSecurityHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
-    /** 상태 코드와 WWW-Authenticate 헤더를 채운다. */
+class SecurityExceptionHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
     private final AuthenticationEntryPoint bearerEntryPoint = new BearerTokenAuthenticationEntryPoint();
     private final AccessDeniedHandler bearerAccessDeniedHandler = new BearerTokenAccessDeniedHandler();
-    private final HandlerExceptionResolver exceptionResolver;
+    private final JsonMapper jsonMapper;
 
-    ProblemDetailSecurityHandler(@Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
-        this.exceptionResolver = exceptionResolver;
+    SecurityExceptionHandler(JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
     }
 
     @Override
@@ -33,7 +35,7 @@ class ProblemDetailSecurityHandler implements AuthenticationEntryPoint, AccessDe
             HttpServletResponse response,
             AuthenticationException exception) throws IOException, ServletException {
         bearerEntryPoint.commence(request, response, exception);
-        exceptionResolver.resolveException(request, response, null, exception);
+        writeProblem(request, response, HttpStatus.UNAUTHORIZED, "로그인이 필요합니다");
     }
 
     @Override
@@ -42,6 +44,20 @@ class ProblemDetailSecurityHandler implements AuthenticationEntryPoint, AccessDe
             HttpServletResponse response,
             AccessDeniedException exception) throws IOException, ServletException {
         bearerAccessDeniedHandler.handle(request, response, exception);
-        exceptionResolver.resolveException(request, response, null, exception);
+        writeProblem(request, response, HttpStatus.FORBIDDEN, "권한이 없습니다");
+    }
+
+    private void writeProblem(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            HttpStatus status,
+            String detail) throws IOException {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setInstance(URI.create(request.getRequestURI()));
+        problem.setProperty("code", status.name());
+
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8);
+        response.getWriter().write(jsonMapper.writeValueAsString(problem));
     }
 }
