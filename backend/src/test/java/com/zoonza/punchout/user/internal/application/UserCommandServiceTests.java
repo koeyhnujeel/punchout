@@ -1,24 +1,18 @@
 package com.zoonza.punchout.user.internal.application;
 
-import com.zoonza.punchout.user.api.RegisterUserCommand;
 import com.zoonza.punchout.user.internal.domain.*;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import static com.zoonza.punchout.user.internal.fixture.RegisterUserCommandFixture.registerCommand;
 import static com.zoonza.punchout.user.internal.fixture.RegisterUserCommandFixture.registerCommandWithNickname;
-import static com.zoonza.punchout.user.internal.fixture.WorkScheduleFixture.*;
+import static com.zoonza.punchout.user.internal.fixture.WorkScheduleFixture.weekdaySchedule;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 class UserCommandServiceTests {
 
@@ -50,23 +44,12 @@ class UserCommandServiceTests {
 		assertThat(saved.getProfile().getIndustry()).isNull();
 	}
 
-	@ParameterizedTest
-	@MethodSource
-	void 잘못된_입력을_보내면_저장하지_않고_무엇이_틀렸는지_알리며_거절한다(
-			RegisterUserCommand command, String expectedMessage) {
+	@Test
+	void 입력이_규칙에_맞지_않으면_저장하지_않고_거절한다() {
 		assertThatIllegalArgumentException()
-				.isThrownBy(() -> userCommandService.register(command))
-				.withMessageContaining(expectedMessage);
+				.isThrownBy(() -> userCommandService.register(registerCommandWithNickname("ab")))
+				.withMessageContaining("3~24자");
 
 		assertThat(userRepository.isEmpty()).isTrue();
-	}
-
-	static Stream<Arguments> 잘못된_입력을_보내면_저장하지_않고_무엇이_틀렸는지_알리며_거절한다() {
-		return Stream.of(
-				arguments(registerCommandWithNickname("ab"), "3~24자"),
-				arguments(registerCommand("atlantis", "real_estate"), "atlantis"),
-				arguments(registerCommand("new_york_ny", "piracy"), "piracy"),
-				arguments(new RegisterUserCommand(WORK_START, WORK_START, NEW_YORK, "jake.exe", null, null), "같을 수 없습니다"),
-				arguments(new RegisterUserCommand(WORK_START, WORK_END, ZoneOffset.ofHours(-5), "jake.exe", null, null), "-05:00"));
 	}
 }

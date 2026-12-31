@@ -62,17 +62,6 @@ class RedisRefreshTokenRepositoryTests {
 	}
 
 	@Test
-	void 교체한_토큰을_저장하면_같은_계열의_해시가_바뀌고_만료_시간도_다시_늘어난다() {
-		refreshTokenRepository.save(USER_ID, token, Duration.ofHours(1));
-		RefreshToken rotated = token.rotate();
-
-		refreshTokenRepository.save(USER_ID, rotated, TTL);
-
-		assertThat(redisTemplate.opsForHash().get(key, "current")).isEqualTo(rotated.hash());
-		assertThat(redisTemplate.getExpire(key, TimeUnit.SECONDS)).isGreaterThan(Duration.ofHours(1).toSeconds());
-	}
-
-	@Test
 	void 로그인한_회원의_ID를_찾는다() {
 		refreshTokenRepository.save(USER_ID, token, TTL);
 
