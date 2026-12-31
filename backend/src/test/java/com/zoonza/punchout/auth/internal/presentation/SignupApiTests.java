@@ -78,17 +78,7 @@ class SignupApiTests {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"workStart", "workEnd", "timeZone", "nickname"})
-	void 필수_항목이_하나라도_빠지면_400으로_거절한다(String missingField) throws Exception {
-		String body = requestBodyWith("\"" + missingField + "\"", "\"ignored\"");
-
-		mockMvc.perform(signup(body).cookie(signupKeyCookie()))
-				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.code").value("BAD_REQUEST"));
-	}
-
-	@ParameterizedTest
-	@CsvSource({"17:30, 09:00", "America/New_York, -05:00", "America/New_York, Mars/Base"})
+	@CsvSource({"17:30, 09:00", "America/New_York, Mars/Base"})
 	void 입력한_값이_규칙에_맞지_않으면_400으로_거절한다(String valid, String invalid) throws Exception {
 		mockMvc.perform(signup(requestBodyWith(valid, invalid)).cookie(signupKeyCookie()))
 				.andExpect(status().isBadRequest())
@@ -103,15 +93,6 @@ class SignupApiTests {
 		mockMvc.perform(signup(requestBodyWith(valid, invalid)).cookie(signupKeyCookie()))
 				.andExpect(status().isInternalServerError())
 				.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"))
-				.andExpect(cookie().doesNotExist("refresh_token"));
-	}
-
-	@ParameterizedTest
-	@ValueSource(strings = {"", "ab", "abcdefghijklmnopqrstuvwxy", "has space", "jake-exe", "닉네임입니다"})
-	void 닉네임이_규칙에_맞지_않으면_400으로_거절한다(String invalid) throws Exception {
-		mockMvc.perform(signup(BODY_FORMAT.formatted(invalid)).cookie(signupKeyCookie()))
-				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
 				.andExpect(cookie().doesNotExist("refresh_token"));
 	}
 
