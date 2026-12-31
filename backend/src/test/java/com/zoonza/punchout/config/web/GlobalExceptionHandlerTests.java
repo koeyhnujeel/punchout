@@ -6,6 +6,7 @@ import com.zoonza.punchout.common.error.ErrorType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -14,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.*;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -59,9 +61,19 @@ class GlobalExceptionHandlerTests {
 						.content("{\"name\": \"\", \"age\": -1}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
-				.andExpect(jsonPath("$.errors.length()").value(2))
-				.andExpect(jsonPath("$.errors[?(@.field == 'name')].message").value("이름이 없습니다"))
+				.andExpect(jsonPath("$.errors.length()").value(3))
+				.andExpect(jsonPath("$.errors[?(@.field == 'name')].message",
+						containsInAnyOrder("이름이 없습니다", "이름이 너무 짧습니다")))
 				.andExpect(jsonPath("$.errors[?(@.field == 'age')].message").value("나이가 음수입니다"));
+	}
+
+	@Test
+	void 필수_항목이_빠지면_그_항목을_알려_400으로_답한다() throws Exception {
+		mockMvc.perform(post("/validate").contentType(MediaType.APPLICATION_JSON).content("{\"age\": 1}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.length()").value(1))
+				.andExpect(jsonPath("$.errors[0].field").value("name"))
+				.andExpect(jsonPath("$.errors[0].message").value("이름이 없습니다"));
 	}
 
 	@Test
@@ -92,7 +104,7 @@ class GlobalExceptionHandlerTests {
 	}
 
 	record TestRequest(
-			@NotBlank(message = "이름이 없습니다") String name,
+			@NotBlank(message = "이름이 없습니다") @Size(min = 2, message = "이름이 너무 짧습니다") String name,
 			@PositiveOrZero(message = "나이가 음수입니다") int age) {
 	}
 

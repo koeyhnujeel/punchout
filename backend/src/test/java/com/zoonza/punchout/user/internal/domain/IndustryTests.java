@@ -23,6 +23,6 @@ class IndustryTests {
 	@ValueSource(strings = {"piracy", "REAL_ESTATE", ""})
 	void 목록에_없는_코드는_받지_않는다(String code) {
 		assertThatIllegalArgumentException().isThrownBy(() -> Industry.fromNullable(code))
-				.withMessageContaining("Unknown industry code");
+				.withMessageContaining("Unknown industry code: " + code);
 	}
 }

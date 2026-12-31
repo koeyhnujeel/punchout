@@ -46,11 +46,13 @@ class SignupApiTests {
 
 	@Test
 	void 가입하면_리프레시_토큰_쿠키를_받고_다음부터는_바로_로그인된다() throws Exception {
-		mockMvc.perform(signup(requestBody).cookie(signupKeyCookie()))
+		Cookie refreshCookie = mockMvc.perform(signup(requestBody).cookie(signupKeyCookie()))
 				.andExpect(status().isOk())
 				.andExpect(cookie().exists("refresh_token"))
-				.andExpect(cookie().maxAge("signup_key", 0));
+				.andExpect(cookie().maxAge("signup_key", 0))
+				.andReturn().getResponse().getCookie("refresh_token");
 
+		mockMvc.perform(post("/api/auth/refresh").cookie(refreshCookie)).andExpect(status().isOk());
 		assertThat(authUseCase.login("google", sub)).isInstanceOf(LoginResult.LoginCompleted.class);
 	}
 
@@ -78,7 +80,7 @@ class SignupApiTests {
 	@ParameterizedTest
 	@ValueSource(strings = {"workStart", "workEnd", "timeZone", "nickname"})
 	void 필수_항목이_하나라도_빠지면_400으로_거절한다(String missingField) throws Exception {
-		String body = requestBody.replace("\"" + missingField + "\"", "\"ignored\"");
+		String body = requestBodyWith("\"" + missingField + "\"", "\"ignored\"");
 
 		mockMvc.perform(signup(body).cookie(signupKeyCookie()))
 				.andExpect(status().isBadRequest())
@@ -88,7 +90,7 @@ class SignupApiTests {
 	@ParameterizedTest
 	@CsvSource({"17:30, 09:00", "America/New_York, -05:00", "America/New_York, Mars/Base"})
 	void 입력한_값이_규칙에_맞지_않으면_400으로_거절한다(String valid, String invalid) throws Exception {
-		mockMvc.perform(signup(requestBody.replace(valid, invalid)).cookie(signupKeyCookie()))
+		mockMvc.perform(signup(requestBodyWith(valid, invalid)).cookie(signupKeyCookie()))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
 				.andExpect(cookie().doesNotExist("refresh_token"));
@@ -98,7 +100,7 @@ class SignupApiTests {
 	@ParameterizedTest
 	@CsvSource({"new_york_ny, atlantis", "finance, piracy"})
 	void 목록에_없는_도시나_업계면_500으로_거절한다(String valid, String invalid) throws Exception {
-		mockMvc.perform(signup(requestBody.replace(valid, invalid)).cookie(signupKeyCookie()))
+		mockMvc.perform(signup(requestBodyWith(valid, invalid)).cookie(signupKeyCookie()))
 				.andExpect(status().isInternalServerError())
 				.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"))
 				.andExpect(cookie().doesNotExist("refresh_token"));
@@ -117,9 +119,11 @@ class SignupApiTests {
 	void 요청_검사에_실패하면_화면에_보여줄_수_있게_틀린_항목과_이유를_알려준다() throws Exception {
 		mockMvc.perform(signup(BODY_FORMAT.formatted("ab")).cookie(signupKeyCookie()))
 				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
 				.andExpect(jsonPath("$.errors.length()").value(1))
 				.andExpect(jsonPath("$.errors[0].field").value("nickname"))
-				.andExpect(jsonPath("$.errors[0].message").value("닉네임은 3~24자여야 합니다"));
+				.andExpect(jsonPath("$.errors[0].message").value("닉네임은 3~24자여야 합니다"))
+				.andExpect(cookie().doesNotExist("refresh_token"));
 	}
 
 	/** 요청 검사를 통과한 값이 도메인에서 막히면 500이 되므로, 두 규칙이 어긋나면 이 테스트가 실패한다. */
@@ -133,7 +137,7 @@ class SignupApiTests {
 	@ParameterizedTest
 	@CsvSource({"17:30, 09:01", "17:30, 06:00", "America/New_York, America/Phoenix", "America/New_York, UTC"})
 	void 요청에서_허용한_근무_시각과_시간대는_도메인에서도_받아_가입된다(String original, String allowed) throws Exception {
-		mockMvc.perform(signup(requestBody.replace(original, allowed)).cookie(signupKeyCookie()))
+		mockMvc.perform(signup(requestBodyWith(original, allowed)).cookie(signupKeyCookie()))
 				.andExpect(status().isOk());
 	}
 
@@ -159,6 +163,11 @@ class SignupApiTests {
 				.hasStackTraceContaining("Data too long for column 'sub'");
 
 		assertThat(countUsers()).isEqualTo(usersBefore);
+	}
+
+	private String requestBodyWith(String original, String replacement) {
+		assertThat(requestBody).contains(original);
+		return requestBody.replace(original, replacement);
 	}
 
 	private int countUsers() {

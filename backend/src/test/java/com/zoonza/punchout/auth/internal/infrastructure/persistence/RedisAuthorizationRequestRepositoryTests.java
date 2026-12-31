@@ -97,6 +97,14 @@ class RedisAuthorizationRequestRepositoryTests {
 		}
 	}
 
+	@Test
+	void 빈_요청을_저장하면_저장해_둔_요청과_쿠키를_지운다() {
+		repository.saveAuthorizationRequest(null, callback(saved.getState(), saved.getState()), callbackResponse);
+
+		assertThat(redisTemplate.hasKey(key())).isFalse();
+		assertThat(callbackResponse.getHeader("Set-Cookie")).startsWith("oauth2_state=;").contains("Max-Age=0");
+	}
+
 	private String key() {
 		return "oauth2-request:" + saved.getState();
 	}

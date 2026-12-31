@@ -2,6 +2,7 @@ package com.zoonza.punchout.auth.internal.presentation;
 
 import com.jayway.jsonpath.JsonPath;
 import com.zoonza.punchout.auth.internal.application.dto.LoginResult;
+import com.zoonza.punchout.auth.internal.application.dto.SignupCommand;
 import com.zoonza.punchout.auth.internal.application.port.in.AuthUseCase;
 import com.zoonza.punchout.testcontainers.ApiTest;
 import jakarta.servlet.http.Cookie;
@@ -30,12 +31,14 @@ class RefreshApiTests {
 	@Autowired
 	AuthUseCase authUseCase;
 
+	private SignupCommand signupCommand;
 	private Cookie refreshCookie;
 
 	@BeforeEach
 	void 가입해서_리프레시_토큰을_받는다() {
 		var login = (LoginResult.SignupRequired) authUseCase.login("google", UUID.randomUUID().toString());
-		refreshCookie = new Cookie("refresh_token", authUseCase.signup(signupCommand(login.signupKey())));
+		signupCommand = signupCommand(login.signupKey());
+		refreshCookie = new Cookie("refresh_token", authUseCase.signup(signupCommand));
 	}
 
 	@Test
@@ -45,7 +48,7 @@ class RefreshApiTests {
 				.andExpect(cookie().exists("refresh_token"))
 				.andExpect(jsonPath("$.accessToken").isNotEmpty())
 				.andExpect(jsonPath("$.refreshToken").doesNotExist())
-				.andExpect(jsonPath("$.user.nickname").isNotEmpty())
+				.andExpect(jsonPath("$.user.nickname").value(signupCommand.nickname()))
 				.andExpect(jsonPath("$.user.workStart").value("09:00"))
 				.andExpect(jsonPath("$.user.workEnd").value("17:30"))
 				.andExpect(jsonPath("$.user.timeZone").value("America/New_York"));
@@ -71,6 +74,12 @@ class RefreshApiTests {
 								.extracting(GrantedAuthority::getAuthority)
 								.contains("ROLE_MEMBER")
 								.doesNotContain("ROLE_ADMIN")));
+	}
+
+	@Test
+	void 서명을_고친_액세스_토큰으로는_회원_API에_들어갈_수_없다() throws Exception {
+		String accessToken = JsonPath.read(refresh().getContentAsString(), "$.accessToken");
+
 		mockMvc.perform(get("/api/no-such-api").header("Authorization", "Bearer " + accessToken + "x"))
 				.andExpect(status().isUnauthorized());
 	}

@@ -20,8 +20,10 @@ class RandomNicknameGeneratorTests {
 	}
 
 	@Test
-	void 늘_같은_이름만_뽑지는_않는다() {
-		assertThat(Stream.generate(RandomNicknameGenerator::generateNickname).limit(100).distinct())
+	void 늘_같은_단어만_뽑지는_않는다() {
+		assertThat(Stream.generate(RandomNicknameGenerator::generateNickname).limit(100)
+				.map(nickname -> nickname.replaceFirst("[0-9]{4}$", ""))
+				.distinct())
 				.hasSizeGreaterThan(1);
 	}
 }

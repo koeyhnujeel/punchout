@@ -51,7 +51,8 @@ class JwtAccessTokenIssuerTests {
 	void 다른_키로_서명한_토큰은_받지_않는다() {
 		String forged = issueAt(Instant.now(), withSecretKey(Base64.getEncoder().encodeToString(new byte[32])));
 
-		assertThatExceptionOfType(JwtException.class).isThrownBy(() -> jwtDecoder.decode(forged));
+		assertThatExceptionOfType(JwtException.class).isThrownBy(() -> jwtDecoder.decode(forged))
+				.withMessageContaining("Invalid signature");
 	}
 
 	@ParameterizedTest

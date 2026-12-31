@@ -23,6 +23,6 @@ class CityTests {
 	@ValueSource(strings = {"atlantis", "NEW_YORK_NY", ""})
 	void 목록에_없는_코드는_받지_않는다(String code) {
 		assertThatIllegalArgumentException().isThrownBy(() -> City.fromNullable(code))
-				.withMessageContaining("Unknown city code");
+				.withMessageContaining("Unknown city code: " + code);
 	}
 }
