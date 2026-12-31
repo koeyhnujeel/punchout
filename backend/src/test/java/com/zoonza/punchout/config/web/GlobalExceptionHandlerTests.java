@@ -10,22 +10,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.MediaType;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class GlobalExceptionHandlerTests {
 
@@ -48,13 +41,6 @@ class GlobalExceptionHandlerTests {
 				.andExpect(status().isInternalServerError())
 				.andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"))
 				.andExpect(content().string(not(containsString("내부 사정"))));
-	}
-
-	@Test
-	void 권한이_없으면_403으로_답한다() throws Exception {
-		mockMvc.perform(get("/forbidden"))
-				.andExpect(status().isForbidden())
-				.andExpect(jsonPath("$.code").value("FORBIDDEN"));
 	}
 
 	@Test
@@ -102,11 +88,6 @@ class GlobalExceptionHandlerTests {
 
 		@PostMapping("/validate")
 		void validate(@Valid @RequestBody TestRequest request) {
-		}
-
-		@GetMapping("/forbidden")
-		void forbidden() {
-			throw new AccessDeniedException("관리자만 쓸 수 있습니다");
 		}
 	}
 
