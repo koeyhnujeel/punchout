@@ -2,6 +2,7 @@ package com.zoonza.punchout.auth.internal.presentation;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.ResponseCookie;
 
@@ -11,6 +12,7 @@ import java.util.stream.Stream;
 import static com.zoonza.punchout.auth.internal.fixture.TokenPropertiesFixture.REFRESH_TOKEN_TTL;
 import static com.zoonza.punchout.auth.internal.fixture.TokenPropertiesFixture.tokenProperties;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 class AuthCookieFactoryTests {
 
@@ -51,17 +53,17 @@ class AuthCookieFactoryTests {
 		assertThat(cookie.toString()).doesNotContain("Max-Age", "Expires");
 	}
 
-	@Test
-	void 만료_쿠키는_이름이_같은_쿠키를_비우고_바로_지운다() {
-		assertThat(COOKIE_FACTORY.expiredRefreshToken()).satisfies(cookie -> {
-			assertThat(cookie.getName()).isEqualTo("refresh_token");
-			assertThat(cookie.getValue()).isEmpty();
-			assertThat(cookie.getMaxAge()).isEqualTo(Duration.ZERO);
-		});
-		assertThat(COOKIE_FACTORY.expiredSignupKey()).satisfies(cookie -> {
-			assertThat(cookie.getName()).isEqualTo("signup_key");
-			assertThat(cookie.getValue()).isEmpty();
-			assertThat(cookie.getMaxAge()).isEqualTo(Duration.ZERO);
-		});
+	static Stream<Arguments> 만료_쿠키() {
+		return Stream.of(
+				arguments("refresh_token", COOKIE_FACTORY.expiredRefreshToken()),
+				arguments("signup_key", COOKIE_FACTORY.expiredSignupKey()));
+	}
+
+	@ParameterizedTest
+	@MethodSource("만료_쿠키")
+	void 만료_쿠키는_이름이_같은_쿠키를_비우고_바로_지운다(String name, ResponseCookie cookie) {
+		assertThat(cookie.getName()).isEqualTo(name);
+		assertThat(cookie.getValue()).isEmpty();
+		assertThat(cookie.getMaxAge()).isEqualTo(Duration.ZERO);
 	}
 }

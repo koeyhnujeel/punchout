@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Fake: 메모리에 저장하고, DB처럼 저장할 때 ID를 붙이고 닉네임의 대소문자를 구분하지 않는다. */
+/** Fake: 메모리에 저장하고, DB처럼 저장할 때 ID를 붙인다. */
 class FakeUserRepository implements UserRepository {
 
 	private final Map<UUID, User> users = new LinkedHashMap<>();
@@ -31,8 +31,7 @@ class FakeUserRepository implements UserRepository {
 
 	@Override
 	public boolean existsByNickname(Nickname nickname) {
-		return users.values().stream()
-				.anyMatch(user -> user.getProfile().getNickname().value().equalsIgnoreCase(nickname.value()));
+		throw new UnsupportedOperationException("닉네임 중복 확인은 SpyUserRepository로 검증한다");
 	}
 
 	User get(UUID id) {
