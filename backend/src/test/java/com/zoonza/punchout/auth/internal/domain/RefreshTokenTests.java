@@ -40,39 +40,19 @@ class RefreshTokenTests {
 		}
 	}
 
-	@Nested
-	@DisplayName("교체할 때")
-	class Rotate {
+	@Test
+	void 교체하면_같은_계열을_유지하면서_비밀값만_새로_바꾼다() {
+		RefreshToken rotated = token.rotate();
 
-		@Test
-		void 같은_계열을_유지하면서_비밀값만_새로_바꾼다() {
-			RefreshToken rotated = token.rotate();
-
-			assertThat(rotated.getFamilyId()).isEqualTo(token.getFamilyId());
-			assertThat(rotated.getSecret()).isNotEqualTo(token.getSecret());
-		}
-
-		@Test
-		void 교체된_토큰은_이전_토큰과_다른_해시를_가진다() {
-			assertThat(token.rotate().hash()).isNotEqualTo(token.hash());
-		}
+		assertThat(rotated.getFamilyId()).isEqualTo(token.getFamilyId());
+		assertThat(rotated.getSecret()).isNotEqualTo(token.getSecret());
 	}
 
-	@Nested
-	@DisplayName("해시를 구할 때")
-	class Hash {
+	@Test
+	void 저장된_로그인이_끊기지_않도록_비밀값의_SHA256_해시_방식을_유지한다() {
+		RefreshToken fixed = RefreshToken.parse("0b2f4c1e-8f0a-4a53-9d0e-0f4f0c1f2a3b.secret").orElseThrow();
 
-		@Test
-		void 같은_토큰이면_언제나_같은_해시가_나온다() {
-			assertThat(token.hash()).isEqualTo(token.hash());
-		}
-
-		@Test
-		void 비밀값을_드러내지_않는_SHA256_해시를_만든다() {
-			assertThat(token.hash())
-					.matches("[0-9a-f]{64}")
-					.doesNotContain(token.getSecret());
-		}
+		assertThat(fixed.hash()).isEqualTo("2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b");
 	}
 
 	@Nested

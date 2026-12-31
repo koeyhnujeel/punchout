@@ -107,8 +107,10 @@ class RedisRefreshTokenRepositoryTests {
 		void 지금_유효한_토큰이면_새_토큰으로_바꾸고_만료_시간을_다시_늘린다() {
 			assertThat(rotate(token, next)).isTrue();
 
-			assertThat(redisTemplate.opsForHash().get(key, "current")).isEqualTo(next.hash());
-			assertThat(redisTemplate.getExpire(key, TimeUnit.SECONDS)).isGreaterThan(Duration.ofHours(1).toSeconds());
+			assertThat(redisTemplate.opsForHash().entries(key)).isEqualTo(Map.of(
+					"userId", USER_ID.toString(), "current", next.hash(), "grace:" + token.hash(), "1"));
+			assertThat(redisTemplate.getExpire(key, TimeUnit.SECONDS))
+					.isBetween(TTL.minusMinutes(1).toSeconds(), TTL.toSeconds());
 		}
 
 		@Test
@@ -136,7 +138,7 @@ class RedisRefreshTokenRepositoryTests {
 		}
 
 		@Test
-		void 만료됐거나_없는_로그인은_되살리지_않는다() {
+		void 없는_로그인은_되살리지_않는다() {
 			RefreshToken unknown = RefreshToken.issue();
 
 			assertThat(rotate(unknown, unknown.rotate())).isFalse();

@@ -2,6 +2,8 @@ package com.zoonza.punchout.user.internal.domain;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.DayOfWeek;
@@ -54,25 +56,23 @@ class WorkScheduleTests {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"-05:00", "UTC-05:00", "GMT-5", "Z"})
-	void 서머타임을_따르지_않는_고정_시차로는_만들_수_없다(String timeZone) {
+	void 서머타임을_따르지_않는_고정_시차로는_만들_수_없다(ZoneId timeZone) {
 		assertThatIllegalArgumentException()
-				.isThrownBy(() -> new WorkSchedule(ZoneId.of(timeZone), WORK_START, WORK_END, MONDAY))
-				.withMessageContaining("지역 시간대");
+				.isThrownBy(() -> new WorkSchedule(timeZone, WORK_START, WORK_END, MONDAY))
+				.withMessageContaining("지역 시간대가 아닙니다: " + timeZone);
 	}
 
 	/** 브라우저가 알려 주는 시간대에는 옛 이름이나 서머타임이 없는 지역도 있다. */
 	@ParameterizedTest
 	@ValueSource(strings = {"America/Phoenix", "Pacific/Honolulu", "America/Detroit", "US/Eastern"})
-	void 지역_이름으로_된_시간대는_모두_받는다(String timeZone) {
-		assertThat(new WorkSchedule(ZoneId.of(timeZone), WORK_START, WORK_END, MONDAY).timeZone())
-				.isEqualTo(ZoneId.of(timeZone));
+	void 지역_이름으로_된_시간대는_모두_받는다(ZoneId timeZone) {
+		assertThat(new WorkSchedule(timeZone, WORK_START, WORK_END, MONDAY).timeZone()).isEqualTo(timeZone);
 	}
 
-	@Test
-	void 출근_시각이나_퇴근_시각이_없으면_만들_수_없다() {
-		assertThatIllegalArgumentException().isThrownBy(() -> new WorkSchedule(NEW_YORK, null, WORK_END, MONDAY))
-				.withMessageContaining("비어 있을 수 없습니다");
-		assertThatIllegalArgumentException().isThrownBy(() -> new WorkSchedule(NEW_YORK, WORK_START, null, MONDAY))
+	@ParameterizedTest
+	@CsvSource({", 17:30", "09:00, "})
+	void 출근_시각이나_퇴근_시각이_없으면_만들_수_없다(LocalTime start, LocalTime end) {
+		assertThatIllegalArgumentException().isThrownBy(() -> new WorkSchedule(NEW_YORK, start, end, MONDAY))
 				.withMessageContaining("비어 있을 수 없습니다");
 	}
 
@@ -83,12 +83,11 @@ class WorkScheduleTests {
 				.withMessageContaining("같을 수 없습니다");
 	}
 
-	@Test
-	void 근무_요일이_하루도_없으면_만들_수_없다() {
-		assertThatIllegalArgumentException().isThrownBy(() -> new WorkSchedule(NEW_YORK, WORK_START, WORK_END, null))
-				.withMessageContaining("근무 요일");
+	@ParameterizedTest
+	@NullAndEmptySource
+	void 근무_요일이_하루도_없으면_만들_수_없다(Set<DayOfWeek> workdays) {
 		assertThatIllegalArgumentException()
-				.isThrownBy(() -> new WorkSchedule(NEW_YORK, WORK_START, WORK_END, Set.of()))
+				.isThrownBy(() -> new WorkSchedule(NEW_YORK, WORK_START, WORK_END, workdays))
 				.withMessageContaining("근무 요일");
 	}
 }
