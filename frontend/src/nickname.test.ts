@@ -7,20 +7,28 @@ describe('닉네임 제안 요청', () => {
   })
 
   it('서버가 제안한 닉네임을 돌려준다', async () => {
-    const fetchMock = vi.fn(async (_url: string) => Response.json({ nickname: 'DreamingPenguin0042' }))
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ nickname: 'DreamingPenguin0042' }))
     vi.stubGlobal('fetch', fetchMock)
 
     expect(await suggestNickname()).toBe('DreamingPenguin0042')
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/users/nicknames/suggestion')
+    expect(fetchMock).toHaveBeenCalledWith('/api/users/nicknames/suggestion', {
+      signal: expect.any(AbortSignal),
+    })
   })
 
-  it('서버가 거절하거나 연결하지 못하면 null을 돌려준다', async () => {
-    vi.stubGlobal('fetch', async () => new Response(null, { status: 500 }))
-    expect(await suggestNickname()).toBeNull()
+  it('서버가 거절하면 null을 돌려준다', async () => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ code: 'INTERNAL_SERVER_ERROR' }, { status: 500 }),
+    )
 
+    expect(await suggestNickname()).toBeNull()
+  })
+
+  it('서버에 연결하지 못하면 null을 돌려준다', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('Failed to fetch')
     })
+
     expect(await suggestNickname()).toBeNull()
   })
 })
