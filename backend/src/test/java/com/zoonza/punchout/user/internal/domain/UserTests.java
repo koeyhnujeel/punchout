@@ -32,13 +32,21 @@ class UserTests {
 	}
 
 	@Test
-	void 닉네임과_근무_일정과_가입_시각_중_하나라도_없으면_가입할_수_없다() {
+	void 닉네임이_없으면_가입할_수_없다() {
 		assertThatIllegalArgumentException()
 				.isThrownBy(() -> User.register(WORK_START, WORK_END, NEW_YORK, null, null, null, REGISTERED_AT))
 				.withMessageContaining("닉네임");
+	}
+
+	@Test
+	void 출근_시각이_없으면_가입할_수_없다() {
 		assertThatIllegalArgumentException()
 				.isThrownBy(() -> User.register(null, WORK_END, NEW_YORK, "jake.exe", null, null, REGISTERED_AT))
 				.withMessageContaining("출근 시각");
+	}
+
+	@Test
+	void 가입_시각이_없으면_가입할_수_없다() {
 		assertThatNullPointerException()
 				.isThrownBy(() -> User.register(WORK_START, WORK_END, NEW_YORK, "jake.exe", null, null, null))
 				.withMessageContaining("created at");

@@ -53,9 +53,7 @@ class AuthServiceTests {
 	private final UserFinder stubUserFinder = userId -> Optional.of(USER_INFO).filter(user -> userId.equals(USER_ID));
 	/** Stub: 어떤 역할을 가진 누구의 토큰인지 알아볼 수 있는 값을 돌려준다. */
 	private final AccessTokenIssuer stubAccessTokenIssuer = (userId, role) -> role + "-token-of-" + userId;
-	private final AuthService authService = new AuthService(
-			socialAccountRepository, refreshTokenRepository, pendingSignupRepository,
-			stubAccessTokenIssuer, tokenProperties(), spyUserRegistrar, stubUserFinder, Clock.fixed(NOW, ZoneOffset.UTC));
+	private final AuthService authService = authServiceWith(spyUserRegistrar, stubUserFinder);
 
 	@BeforeEach
 	void 구글_계정_하나를_회원과_연결해_둔다() {
@@ -173,9 +171,7 @@ class AuthServiceTests {
 			UserRegistrar failingStub = command -> {
 				throw new IllegalArgumentException("잘못된 입력");
 			};
-			AuthService failingService = new AuthService(
-					socialAccountRepository, refreshTokenRepository, pendingSignupRepository,
-					stubAccessTokenIssuer, tokenProperties(), failingStub, stubUserFinder, Clock.fixed(NOW, ZoneOffset.UTC));
+			AuthService failingService = authServiceWith(failingStub, stubUserFinder);
 
 			assertThatIllegalArgumentException()
 					.isThrownBy(() -> failingService.signup(signupCommand(signupKey)));
@@ -267,9 +263,7 @@ class AuthServiceTests {
 			UserFinder failingStub = userId -> {
 				throw new IllegalStateException("DB에 연결할 수 없습니다");
 			};
-			AuthService failingService = new AuthService(
-					socialAccountRepository, refreshTokenRepository, pendingSignupRepository,
-					stubAccessTokenIssuer, tokenProperties(), spyUserRegistrar, failingStub, Clock.fixed(NOW, ZoneOffset.UTC));
+			AuthService failingService = authServiceWith(spyUserRegistrar, failingStub);
 
 			assertThatIllegalStateException().isThrownBy(() -> failingService.refresh(refreshToken));
 
@@ -316,6 +310,12 @@ class AuthServiceTests {
 
 			assertThat(refreshTokenRepository.saved()).hasSize(1);
 		}
+	}
+
+	private AuthService authServiceWith(UserRegistrar userRegistrar, UserFinder userFinder) {
+		return new AuthService(
+				socialAccountRepository, refreshTokenRepository, pendingSignupRepository,
+				stubAccessTokenIssuer, tokenProperties(), userRegistrar, userFinder, Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 
 	private String login(String sub) {

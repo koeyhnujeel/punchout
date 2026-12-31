@@ -40,7 +40,7 @@ class LogoutApiTests {
 	}
 
 	@Test
-	void 이미_로그아웃했어도_성공으로_답한다() throws Exception {
+	void 쿠키_없이_로그아웃해도_성공으로_답한다() throws Exception {
 		mockMvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
 	}
 }

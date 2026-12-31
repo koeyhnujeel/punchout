@@ -40,7 +40,7 @@ class RedisPendingSignupRepositoryTests {
 	}
 
 	@Test
-	void 만료됐거나_모르는_가입_키로는_아무것도_찾지_못한다() {
+	void 모르는_가입_키로는_아무것도_찾지_못한다() {
 		assertThat(repository.findBySignupKey(UUID.randomUUID().toString())).isEmpty();
 	}
 
